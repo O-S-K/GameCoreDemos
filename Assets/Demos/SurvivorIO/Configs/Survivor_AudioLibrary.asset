@@ -1,0 +1,127 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfb60e68c7e7f26478c5f2338e669b40, type: 3}
+  m_Name: Survivor_AudioLibrary
+  m_EditorClassIdentifier: GameCore.Audio::GameCore.Audio.AudioLibrarySO
+  MasterMixer: {fileID: 0}
+  ChannelMixers: []
+  Entries:
+  - Id: sfx_surv_kunai
+    DirectClip: {fileID: 8300000, guid: bd64de7afc088c64dae25f9742d75d85, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.32
+    Pitch: 1
+    PitchVariance: 0.1
+    CooldownSeconds: 0.05
+    MaxPolyphony: 4
+    Loop: 0
+  - Id: sfx_surv_lightning
+    DirectClip: {fileID: 8300000, guid: c8615ec244a517b48975e002ecae10d3, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.45
+    Pitch: 1
+    PitchVariance: 0.08
+    CooldownSeconds: 0.1
+    MaxPolyphony: 3
+    Loop: 0
+  - Id: sfx_surv_fireball
+    DirectClip: {fileID: 8300000, guid: e9c63b68d0390df4c8f244a11765f73d, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.5
+    Pitch: 1
+    PitchVariance: 0.09
+    CooldownSeconds: 0.1
+    MaxPolyphony: 3
+    Loop: 0
+  - Id: sfx_surv_gem
+    DirectClip: {fileID: 8300000, guid: c888c99a3fbc9774886f0b5fae6b0248, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.28
+    Pitch: 1
+    PitchVariance: 0.12
+    CooldownSeconds: 0.04
+    MaxPolyphony: 5
+    Loop: 0
+  - Id: sfx_surv_levelup
+    DirectClip: {fileID: 8300000, guid: a649f01ccf1b328438367f2f48a7834a, type: 3}
+    AddressablesKey: 
+    Channel: 2
+    DefaultVolume: 0.6
+    Pitch: 1
+    PitchVariance: 0
+    CooldownSeconds: 0.12
+    MaxPolyphony: 2
+    Loop: 0
+  - Id: sfx_surv_boss
+    DirectClip: {fileID: 8300000, guid: 7dc2bb27ba3f4cd42bd466c07d5f0395, type: 3}
+    AddressablesKey: 
+    Channel: 2
+    DefaultVolume: 0.65
+    Pitch: 1
+    PitchVariance: 0
+    CooldownSeconds: 0.35
+    MaxPolyphony: 2
+    Loop: 0
+  - Id: sfx_ui_click
+    DirectClip: {fileID: 8300000, guid: d7bd46394f19f2c4abdfb55e4a858302, type: 3}
+    AddressablesKey: 
+    Channel: 2
+    DefaultVolume: 0.45
+    Pitch: 1
+    PitchVariance: 0.04
+    CooldownSeconds: 0.03
+    MaxPolyphony: 3
+    Loop: 0
+  - Id: bgm_survivor_action
+    DirectClip: {fileID: 8300000, guid: b5c7e6862fcb748449070ea8e0167889, type: 3}
+    AddressablesKey: 
+    Channel: 0
+    DefaultVolume: 0.45
+    Pitch: 1
+    PitchVariance: 0
+    CooldownSeconds: 0
+    MaxPolyphony: 1
+    Loop: 1
+  - Id: surv_shoot
+    DirectClip: {fileID: 8300000, guid: bd64de7afc088c64dae25f9742d75d85, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.3
+    Pitch: 1
+    PitchVariance: 0.1
+    CooldownSeconds: 0.05
+    MaxPolyphony: 4
+    Loop: 0
+  - Id: surv_pop
+    DirectClip: {fileID: 8300000, guid: c888c99a3fbc9774886f0b5fae6b0248, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.28
+    Pitch: 1
+    PitchVariance: 0.12
+    CooldownSeconds: 0.04
+    MaxPolyphony: 4
+    Loop: 0
+  - Id: surv_levelup
+    DirectClip: {fileID: 8300000, guid: a649f01ccf1b328438367f2f48a7834a, type: 3}
+    AddressablesKey: 
+    Channel: 2
+    DefaultVolume: 0.55
+    Pitch: 1
+    PitchVariance: 0
+    CooldownSeconds: 0.12
+    MaxPolyphony: 2
+    Loop: 0

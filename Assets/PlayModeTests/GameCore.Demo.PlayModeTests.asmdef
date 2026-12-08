@@ -1,0 +1,26 @@
+{
+  "name": "GameCore.Demo.PlayModeTests",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "GameCore.Core",
+    "GameCore.Modules",
+    "GameCore.Demo.FPSArena",
+    "GameCore.Demo.SurvivorIO",
+    "GameCore.Demo.MatchPuzzle",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

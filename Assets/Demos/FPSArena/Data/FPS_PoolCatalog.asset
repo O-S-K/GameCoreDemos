@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6af56f5f6fb7c264eafd18af0bf08fbc, type: 3}
+  m_Name: FPS_PoolCatalog
+  m_EditorClassIdentifier: GameCore.Pooling::GameCore.Pooling.PoolCatalogSO
+  Entries:
+  - Group: FPS_Tracers
+    AssetKey: 
+    Prefab: {fileID: 4400190131596099457, guid: dc8363f9b6946de47acf06703f6c97bd, type: 3}
+    PrewarmCount: 24
+    MaxSize: 64
+    LimitMode: 1
+    SpreadItemsPerFrame: 0
+    SceneBound: 1
+  - Group: FPS_VFX
+    AssetKey: 
+    Prefab: {fileID: 151838219219679099, guid: 2553c8ee1facc4a48913fedfc8b2c38a, type: 3}
+    PrewarmCount: 16
+    MaxSize: 40
+    LimitMode: 1
+    SpreadItemsPerFrame: 0
+    SceneBound: 1
+  - Group: FPS_Bots
+    AssetKey: 
+    Prefab: {fileID: 8529253070951966553, guid: 447ea3f9fbc15a24785bf041d131d8b1, type: 3}
+    PrewarmCount: 4
+    MaxSize: 8
+    LimitMode: 0
+    SpreadItemsPerFrame: 0
+    SceneBound: 1

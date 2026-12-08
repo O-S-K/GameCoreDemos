@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfb60e68c7e7f26478c5f2338e669b40, type: 3}
+  m_Name: FPS_AudioLibrary
+  m_EditorClassIdentifier: GameCore.Audio::GameCore.Audio.AudioLibrarySO
+  MasterMixer: {fileID: 0}
+  ChannelMixers: []
+  Entries:
+  - Id: sfx_fps_rifle
+    DirectClip: {fileID: 8300000, guid: 81c4667d51e5b2340a4299616f578d4c, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.78
+    Pitch: 1
+    PitchVariance: 0.07
+    CooldownSeconds: 0.04
+    MaxPolyphony: 6
+    Loop: 0
+  - Id: sfx_fps_smg
+    DirectClip: {fileID: 8300000, guid: 9151bfd105bdfc4408afa946ac6b9a59, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.72
+    Pitch: 1
+    PitchVariance: 0.09
+    CooldownSeconds: 0.03
+    MaxPolyphony: 6
+    Loop: 0
+  - Id: sfx_fps_sniper
+    DirectClip: {fileID: 8300000, guid: 9374f3fbc877018489cfd7e037746d78, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.92
+    Pitch: 1
+    PitchVariance: 0.04
+    CooldownSeconds: 0.06
+    MaxPolyphony: 4
+    Loop: 0
+  - Id: sfx_fps_shotgun
+    DirectClip: {fileID: 8300000, guid: 84ad059c796d7784d90ee9d5806aadbe, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.9
+    Pitch: 1
+    PitchVariance: 0.06
+    CooldownSeconds: 0.06
+    MaxPolyphony: 4
+    Loop: 0
+  - Id: sfx_fps_reload
+    DirectClip: {fileID: 8300000, guid: 495ad0b31ab4e8f429d976292f85ea30, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.75
+    Pitch: 1
+    PitchVariance: 0.03
+    CooldownSeconds: 0.1
+    MaxPolyphony: 3
+    Loop: 0
+  - Id: sfx_fps_hitmarker
+    DirectClip: {fileID: 8300000, guid: aa802d9eba454a14f935160c38e6f524, type: 3}
+    AddressablesKey: 
+    Channel: 2
+    DefaultVolume: 0.72
+    Pitch: 1
+    PitchVariance: 0.05
+    CooldownSeconds: 0.03
+    MaxPolyphony: 4
+    Loop: 0
+  - Id: sfx_fps_headshot
+    DirectClip: {fileID: 8300000, guid: 81d6a91d19da5e340a276a69bcad4bba, type: 3}
+    AddressablesKey: 
+    Channel: 2
+    DefaultVolume: 0.92
+    Pitch: 1
+    PitchVariance: 0.03
+    CooldownSeconds: 0.03
+    MaxPolyphony: 4
+    Loop: 0
+  - Id: sfx_ui_click
+    DirectClip: {fileID: 8300000, guid: d7bd46394f19f2c4abdfb55e4a858302, type: 3}
+    AddressablesKey: 
+    Channel: 2
+    DefaultVolume: 0.65
+    Pitch: 1
+    PitchVariance: 0.04
+    CooldownSeconds: 0.04
+    MaxPolyphony: 3
+    Loop: 0
+  - Id: bgm_fps_arena
+    DirectClip: {fileID: 8300000, guid: af5f905824a99f54ebd09d5bf5b28880, type: 3}
+    AddressablesKey: 
+    Channel: 0
+    DefaultVolume: 0.45
+    Pitch: 1
+    PitchVariance: 0
+    CooldownSeconds: 0
+    MaxPolyphony: 2
+    Loop: 1

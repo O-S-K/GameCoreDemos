@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d3967f6c482881428286dc3eb68a5f4, type: 3}
+  m_Name: Survivor_UICatalog
+  m_EditorClassIdentifier: GameCore.UI::GameCore.UI.UICatalogSO
+  Entries:
+  - ViewTypeName: SurvivorHudView
+    AssetKey: SurvivorHudView
+    Prefab: {fileID: 9219477833911557979, guid: 50e5c31885415c144ba2cc0c62b1f892, type: 3}
+    PreloadOnInit: 1
+  - ViewTypeName: SurvivorUpgradePopupView
+    AssetKey: SurvivorUpgradePopupView
+    Prefab: {fileID: 6594980657293134871, guid: ca355ffc525f582439906f7a6561968e, type: 3}
+    PreloadOnInit: 1
+  - ViewTypeName: SurvivorBannerPopupView
+    AssetKey: SurvivorBannerPopupView
+    Prefab: {fileID: 952872123174758809, guid: 79999a182acf19741b8b8f3731d7fa9b, type: 3}
+    PreloadOnInit: 1
+  - ViewTypeName: SurvivorPauseTalentPopupView
+    AssetKey: SurvivorPauseTalentPopupView
+    Prefab: {fileID: 7390250241439391592, guid: c5b0d6af3eca36544af383725d8f488b, type: 3}
+    PreloadOnInit: 0
+  - ViewTypeName: SurvivorGameOverPopupView
+    AssetKey: SurvivorGameOverPopupView
+    Prefab: {fileID: 664227007999523868, guid: aea221cbb03834745bdb0d2a04795e55, type: 3}
+    PreloadOnInit: 0

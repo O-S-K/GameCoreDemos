@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d3967f6c482881428286dc3eb68a5f4, type: 3}
+  m_Name: Puzzle_UICatalog
+  m_EditorClassIdentifier: GameCore.UI::GameCore.UI.UICatalogSO
+  Entries:
+  - ViewTypeName: PuzzleBoardView
+    AssetKey: 
+    Prefab: {fileID: 5629657923010257451, guid: a36b4df4c18cedb4eb74bb308fa4d253, type: 3}
+    PreloadOnInit: 1
+  - ViewTypeName: PuzzleLevelSelectPopupView
+    AssetKey: 
+    Prefab: {fileID: 8892865898601611885, guid: e3d84ca8f8d972b4dab9e90ea92d40b8, type: 3}
+    PreloadOnInit: 0
+  - ViewTypeName: PuzzleResultPopupView
+    AssetKey: 
+    Prefab: {fileID: 7266820721828413390, guid: a36c9411ba75507469971a82c3f9aa59, type: 3}
+    PreloadOnInit: 0
+  - ViewTypeName: PuzzleSettingsPopupView
+    AssetKey: 
+    Prefab: {fileID: 3248449957188272313, guid: 600162a688bbe2d4e8848f2f6d249c84, type: 3}
+    PreloadOnInit: 0
+  - ViewTypeName: PuzzleMilestonePopupView
+    AssetKey: 
+    Prefab: {fileID: 4992725047631293099, guid: 16f4199e946dd2649833ae94206da756, type: 3}
+    PreloadOnInit: 0

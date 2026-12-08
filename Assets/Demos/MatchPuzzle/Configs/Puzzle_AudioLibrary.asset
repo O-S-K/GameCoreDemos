@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfb60e68c7e7f26478c5f2338e669b40, type: 3}
+  m_Name: Puzzle_AudioLibrary
+  m_EditorClassIdentifier: GameCore.Audio::GameCore.Audio.AudioLibrarySO
+  MasterMixer: {fileID: 0}
+  ChannelMixers: []
+  Entries:
+  - Id: sfx_puz_swap
+    DirectClip: {fileID: 8300000, guid: 541e93cbab362f14ca65deaede310ca0, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.5
+    Pitch: 1
+    PitchVariance: 0
+    CooldownSeconds: 0.04
+    MaxPolyphony: 4
+    Loop: 0
+  - Id: sfx_puz_invalid
+    DirectClip: {fileID: 8300000, guid: 59ea60087df3743448de08ab83a0a6e6, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.58
+    Pitch: 1
+    PitchVariance: 0
+    CooldownSeconds: 0.06
+    MaxPolyphony: 2
+    Loop: 0
+  - Id: sfx_puz_match
+    DirectClip: {fileID: 8300000, guid: 7675bfed3f774f24d84ef7b4d1fc0586, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.55
+    Pitch: 1
+    PitchVariance: 0
+    CooldownSeconds: 0.03
+    MaxPolyphony: 5
+    Loop: 0
+  - Id: sfx_puz_special
+    DirectClip: {fileID: 8300000, guid: 51ec0abb296bdbe4fb42e45e201fa245, type: 3}
+    AddressablesKey: 
+    Channel: 1
+    DefaultVolume: 0.65
+    Pitch: 1
+    PitchVariance: 0
+    CooldownSeconds: 0.04
+    MaxPolyphony: 4
+    Loop: 0
+  - Id: sfx_puz_win
+    DirectClip: {fileID: 8300000, guid: d203cade80ad5a643a2a88b8c6920996, type: 3}
+    AddressablesKey: 
+    Channel: 2
+    DefaultVolume: 0.7
+    Pitch: 1
+    PitchVariance: 0
+    CooldownSeconds: 0.15
+    MaxPolyphony: 1
+    Loop: 0
+  - Id: sfx_ui_click
+    DirectClip: {fileID: 8300000, guid: d7bd46394f19f2c4abdfb55e4a858302, type: 3}
+    AddressablesKey: 
+    Channel: 2
+    DefaultVolume: 0.45
+    Pitch: 1
+    PitchVariance: 0
+    CooldownSeconds: 0.02
+    MaxPolyphony: 3
+    Loop: 0
+  - Id: bgm_puzzle_chill
+    DirectClip: {fileID: 8300000, guid: 3db1e1f90dbc6a44cb5f1d67499a78e3, type: 3}
+    AddressablesKey: 
+    Channel: 0
+    DefaultVolume: 0.45
+    Pitch: 1
+    PitchVariance: 0
+    CooldownSeconds: 0
+    MaxPolyphony: 1
+    Loop: 1
