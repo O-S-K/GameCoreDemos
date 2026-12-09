@@ -1,0 +1,124 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a666efe1d9845b45a1691c1f99e29cb, type: 3}
+  m_Name: PuzzleLevelBalanceTableSO
+  m_EditorClassIdentifier: GameCore.Demo.MatchPuzzle::GameCore.Demo.MatchPuzzle.PuzzleLevelBalanceTableSO
+  SourceCsvPath: Assets/Data/Tables/PuzzleLevelBalance.csv
+  GoogleSheetCsvUrl: 
+  _lastBakedUtc: 2026-12-09 16:02:33 UTC
+  _contentHash: a5520199b01f76c3
+  _rows:
+  - LevelId: 1
+    VariantName: 
+    ChapterName: Crystal Meadow
+    GridSize: 7
+    ColorCount: 4
+    TargetScore: 600
+    MaxMoves: 18
+  - LevelId: 2
+    VariantName: 
+    ChapterName: Crystal Meadow
+    GridSize: 7
+    ColorCount: 4
+    TargetScore: 750
+    MaxMoves: 17
+  - LevelId: 3
+    VariantName: 
+    ChapterName: Crystal Meadow
+    GridSize: 7
+    ColorCount: 4
+    TargetScore: 900
+    MaxMoves: 16
+  - LevelId: 4
+    VariantName: 
+    ChapterName: Crystal Meadow
+    GridSize: 7
+    ColorCount: 5
+    TargetScore: 1050
+    MaxMoves: 16
+  - LevelId: 5
+    VariantName: 
+    ChapterName: Crystal Meadow
+    GridSize: 7
+    ColorCount: 5
+    TargetScore: 1300
+    MaxMoves: 15
+  - LevelId: 6
+    VariantName: 
+    ChapterName: Crystal Meadow
+    GridSize: 7
+    ColorCount: 5
+    TargetScore: 1450
+    MaxMoves: 16
+  - LevelId: 7
+    VariantName: 
+    ChapterName: Crystal Meadow
+    GridSize: 7
+    ColorCount: 5
+    TargetScore: 1600
+    MaxMoves: 16
+  - LevelId: 8
+    VariantName: 
+    ChapterName: Crystal Meadow
+    GridSize: 7
+    ColorCount: 5
+    TargetScore: 1750
+    MaxMoves: 15
+  - LevelId: 9
+    VariantName: 
+    ChapterName: Crystal Meadow
+    GridSize: 7
+    ColorCount: 5
+    TargetScore: 1900
+    MaxMoves: 15
+  - LevelId: 10
+    VariantName: 
+    ChapterName: Crystal Meadow
+    GridSize: 7
+    ColorCount: 5
+    TargetScore: 2100
+    MaxMoves: 15
+  - LevelId: 1
+    VariantName: hard_mode
+    ChapterName: Crystal Meadow (Hard A/B)
+    GridSize: 7
+    ColorCount: 5
+    TargetScore: 950
+    MaxMoves: 14
+  - LevelId: 2
+    VariantName: hard_mode
+    ChapterName: Crystal Meadow (Hard A/B)
+    GridSize: 7
+    ColorCount: 5
+    TargetScore: 1200
+    MaxMoves: 13
+  - LevelId: 3
+    VariantName: hard_mode
+    ChapterName: Crystal Meadow (Hard A/B)
+    GridSize: 7
+    ColorCount: 5
+    TargetScore: 1450
+    MaxMoves: 13
+  - LevelId: 4
+    VariantName: hard_mode
+    ChapterName: Crystal Meadow (Hard A/B)
+    GridSize: 7
+    ColorCount: 6
+    TargetScore: 1700
+    MaxMoves: 12
+  - LevelId: 5
+    VariantName: hard_mode
+    ChapterName: Crystal Meadow (Hard A/B)
+    GridSize: 7
+    ColorCount: 6
+    TargetScore: 2100
+    MaxMoves: 12

@@ -5,7 +5,9 @@ using Cysharp.Threading.Tasks;
 using GameCore.Abstractions;
 using GameCore.Assets;
 using GameCore.Audio;
+using GameCore.Data;
 using GameCore.Kernel;
+using GameCore.Performance;
 using GameCore.Pooling;
 using GameCore.Scene;
 using GameCore.Security;
@@ -42,6 +44,8 @@ namespace GameCore.Demo.MatchPuzzle
         private GameObject _resolvedBurstVfxPrefab;
         private GameObject _resolvedFloatingBannerPrefab;
         private Action<SecurityViolationInfo> _securityHandler;
+
+        public static BootReport LastBootReport { get; private set; }
 
         protected override void ConfigureRoot(ServiceContainer container)
         {
@@ -85,12 +89,18 @@ namespace GameCore.Demo.MatchPuzzle
                     .Install(new StorageModuleInstaller(encryptionPassphrase: GameCoreSecurityConfigSO.ResolveActiveBundleKey()))
                     .Install(new SceneModuleInstaller(useAddressables: false))
                     .Install(new UIModuleInstaller(uiCatalog, UIRootConfig.PortraitOverlay, GameCoreRoot.ResolveTransition(new CanvasGroupFadeTransition(0.12f))))
-                    .Install(new AudioModuleInstaller(audioLib));
+                    .Install(new AudioModuleInstaller(audioLib))
+                    .Install(new PerformanceModuleInstaller())
+                    .Install(new DataModuleInstaller());
             }
 
             // 1-line auto-wired registration!
             container.RegisterInstance(new PuzzleVfxPrefabs(_resolvedBurstVfxPrefab, _resolvedFloatingBannerPrefab));
-            container.Register<IConfigRepository<int, PuzzleLevelConfig>, PuzzleLevelRepository>();
+            container.RegisterSingleton<IConfigRepository<int, PuzzleLevelConfig>>(c =>
+            {
+                c.TryResolve<IDataTableService>(out var dataSvc);
+                return new PuzzleLevelRepository(dataSvc);
+            });
             container.Register<PuzzleBoardEngine>();
             container.Register<PuzzleSessionState>();
             container.Register<IStateMachine, AsyncStateMachine>();
@@ -131,28 +141,53 @@ namespace GameCore.Demo.MatchPuzzle
             Core.UI.BindPresenter<PuzzleSettingsPopupView, PuzzleSettingsPopupPresenter>();
             Core.UI.BindPresenter<PuzzleMilestonePopupView, PuzzleMilestonePopupPresenter>();
 
-            // Load encrypted + GZip compressed progress (with automatic V1 -> V2 migration!)
-            state.SaveData = await Core.Storage.LoadAsync(
-                PuzzleGameController.ProgressSaveKey,
-                new PuzzleProgressSaveData(),
-                StorageOptions.Secure(PuzzleGameController.ProgressSubFolder, compress: true),
-                ct);
-            state.SyncInventoryFromSave();
+            // Structured Cold-Start Boot Pipeline (Critical Save/Art + Optional Timeout-Protected External Hooks)
+            var bootPipeline = new AsyncBootPipeline(Core.Events, Core.Log);
+            bootPipeline
+                .AddStep("LoadEncryptedSave", async (_, token) =>
+                {
+                    state.SaveData = await Core.Storage.LoadAsync(
+                        PuzzleGameController.ProgressSaveKey,
+                        new PuzzleProgressSaveData(),
+                        StorageOptions.Secure(PuzzleGameController.ProgressSubFolder, compress: true),
+                        token);
+                    state.SyncInventoryFromSave();
+                }, weight: 2f, maxRetries: 1, timeoutSeconds: 5f, isOptional: false)
+                .AddParallel("ParallelStartupChecks",
+                    new DelegateBootStep("SecurityIntegrity", (_, token) =>
+                    {
+                        _securityHandler = info =>
+                        {
+                            state.SecurityTamperDetected = true;
+                            Core.Log.Warn($"Security violation detected in MatchPuzzle: {info.Type} - {info.Detail}", "Security");
+                        };
+                        SecurityEvents.OnViolationDetected += _securityHandler;
+                        AppIntegrityGuard.VerifyPackageOnBoot(ct: token);
+                        return UniTask.CompletedTask;
+                    }, weight: 1f, timeoutSeconds: 2f, isOptional: true),
+                    new DelegateBootStep("ExternalSdkHookSlot", (_, __) =>
+                    {
+                        // Plug your own Studio SDK init here with timeoutSeconds + isOptional: true
+                        // so slow/offline networks never hang the Splash screen.
+                        return UniTask.CompletedTask;
+                    }, weight: 1f, timeoutSeconds: 3f, isOptional: true),
+                    new DelegateBootStep("LoadArtSprites", async (_, token) =>
+                    {
+                        await EnsureArtSpritesLoadedAsync(token);
+                    }, weight: 2f, timeoutSeconds: 10f, isOptional: false));
 
-            // Enable GameCore.Security runtime guards (Memory Anti-Cheat + Package Integrity)
-            _securityHandler = info =>
+            LastBootReport = await bootPipeline.RunWithReportAsync(ct: ct);
+            Core.Log.Info(LastBootReport.ToSummaryString(), "Boot");
+
+            if (Core.TryGet<IPerformanceService>(out var perf))
             {
-                state.SecurityTamperDetected = true;
-                Core.Log.Warn($"Security violation detected in MatchPuzzle: {info.Type} - {info.Detail}", "Security");
-            };
-            SecurityEvents.OnViolationDetected += _securityHandler;
-            AppIntegrityGuard.VerifyPackageOnBoot(ct: ct);
+                Core.Log.Info(
+                    $"Performance initialized: ActiveTier={perf.ActiveTier} (Detected={perf.DetectedTier}) | TargetFPS={perf.TargetFrameRate} | RenderScale={perf.RenderScale:0.00}x",
+                    "Performance");
+            }
 
             // Start chill BGM crossfade
             Core.Audio.PlayMusic("bgm_puzzle_chill", crossFadeSeconds: 0.6f, volume: 0.45f);
-
-            // If sprites were stripped from Scene/Prefab for Encrypted Addressables APK build, load them securely from Encrypted_GameAssets bundle!
-            await EnsureArtSpritesLoadedAsync(ct);
 
             // Open main board view & start highest unlocked Saga level
             var boardView = await Core.UI.OpenAsync<PuzzleBoardView>(ct: ct);

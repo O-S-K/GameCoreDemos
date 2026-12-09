@@ -1,0 +1,18 @@
+# GameCore Match-3 Saga — Designer Balance Sheet (CSV -> Baked ScriptableObject)
+# Rows with blank Variant are base levels; rows with Variant=hard_mode override base levels dynamically when Core.Data.SetActiveVariant("hard_mode") is active.
+Id,Variant,ChapterName,GridSize,ColorCount,TargetScore,MaxMoves
+1,,Crystal Meadow,7,4,600,18
+2,,Crystal Meadow,7,4,750,17
+3,,Crystal Meadow,7,4,900,16
+4,,Crystal Meadow,7,5,1050,16
+5,,Crystal Meadow,7,5,1300,15
+6,,Crystal Meadow,7,5,1450,16
+7,,Crystal Meadow,7,5,1600,16
+8,,Crystal Meadow,7,5,1750,15
+9,,Crystal Meadow,7,5,1900,15
+10,,Crystal Meadow,7,5,2100,15
+1,hard_mode,Crystal Meadow (Hard A/B),7,5,950,14
+2,hard_mode,Crystal Meadow (Hard A/B),7,5,1200,13
+3,hard_mode,Crystal Meadow (Hard A/B),7,5,1450,13
+4,hard_mode,Crystal Meadow (Hard A/B),7,6,1700,12
+5,hard_mode,Crystal Meadow (Hard A/B),7,6,2100,12

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54a3ec5bfb23d1a4ebe30f52f7953209, type: 3}
+  m_Name: GameCoreDebugWebhookConfig
+  m_EditorClassIdentifier: GameCore.Debug::GameCore.DebugTools.DebugWebhookConfigSO
+  Enabled: 0
+  Provider: 1
+  ChannelLabel: MatchPuzzle-QA
+  TelegramBotToken: 
+  TelegramChatId: 
+  TelegramMessageThreadId: 0
+  WebhookUrl: 
+  BotUsername: GameCore QA Bot
+  IncludeScreenshot: 1
+  IncludeLogs: 1
+  IncludeDeviceInfo: 1
+  MaxSummaryChars: 1800

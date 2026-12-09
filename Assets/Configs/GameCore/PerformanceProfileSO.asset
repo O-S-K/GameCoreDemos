@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c1b39c0a0fac52489a18665d8c50246, type: 3}
+  m_Name: PerformanceProfileSO
+  m_EditorClassIdentifier: GameCore.Modules::GameCore.Performance.PerformanceProfileSO
+  Low:
+    TargetFrameRate: 30
+    QualityLevelIndex: 0
+    RenderScale: 0.75
+    VSyncCount: 0
+    AntiAliasing: 0
+  Medium:
+    TargetFrameRate: 60
+    QualityLevelIndex: 1
+    RenderScale: 0.85
+    VSyncCount: 0
+    AntiAliasing: 0
+  High:
+    TargetFrameRate: 60
+    QualityLevelIndex: 2
+    RenderScale: 1
+    VSyncCount: 0
+    AntiAliasing: 2
+  Ultra:
+    TargetFrameRate: 120
+    QualityLevelIndex: 3
+    RenderScale: 1
+    VSyncCount: 0
+    AntiAliasing: 4
+  EnableAdaptiveGuard: 1
+  SampleWindowSeconds: 4
+  StepDownFpsRatio: 0.72
+  ConsecutiveWindowsToStepDown: 2
+  AutoBatterySaverThreshold: 0.15
+  OverrideTierInEditor: 0
+  EditorSimulatedTier: 2
