@@ -7,12 +7,37 @@
       "dependencies": {},
       "hash": "b83c53d4df525232a4d8e783d68995706b3a5d5d"
     },
+    "com.coplaydev.unity-mcp": {
+      "version": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#main",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.physics2d": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.modules.screencapture": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0",
+        "com.unity.nuget.newtonsoft-json": "3.0.2",
+        "com.unity.test-framework": "1.1.31"
+      },
+      "hash": "81542a7e86292b5c4c21b1782c5af23b567f45ce"
+    },
     "com.cysharp.unitask": {
       "version": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask",
       "depth": 0,
       "source": "git",
       "dependencies": {},
       "hash": "a77a1b4a89824fb6df293099de3060daf2a432c1"
+    },
+    "com.gamecore.debug": {
+      "version": "file:G:/Work/Projects/GameCoreDebug",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.gamecore.framework": "1.0.0"
+      }
     },
     "com.gamecore.framework": {
       "version": "file:G:/Work/Projects/GameCoreFramework",

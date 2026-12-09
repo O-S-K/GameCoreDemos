@@ -82,7 +82,7 @@ namespace GameCore.Demo.MatchPuzzle
                 container
                     .Install(new AssetsModuleInstaller(useAddressables: false))
                     .Install(new PoolingModuleInstaller(_poolCatalog))
-                    .Install(new StorageModuleInstaller(encryptionPassphrase: "puzzle-demo-key"))
+                    .Install(new StorageModuleInstaller(encryptionPassphrase: GameCoreSecurityConfigSO.ResolveActiveBundleKey()))
                     .Install(new SceneModuleInstaller(useAddressables: false))
                     .Install(new UIModuleInstaller(uiCatalog, UIRootConfig.PortraitOverlay, new CanvasGroupFadeTransition(0.12f)))
                     .Install(new AudioModuleInstaller(audioLib));

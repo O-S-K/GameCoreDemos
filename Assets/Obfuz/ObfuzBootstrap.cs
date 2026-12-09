@@ -1,9 +1,13 @@
 using Obfuz;
 using Obfuz.EncryptionVM;
 using UnityEngine;
+using UnityEngine.Scripting;
 
+[Preserve]
+[ObfuzIgnore(ObfuzScope.All)]
 internal static class ObfuzBootstrap
 {
+    [Preserve]
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
     private static void SetUpStaticSecretKey()
     {

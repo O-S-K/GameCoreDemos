@@ -90,19 +90,21 @@ internal static class ObfuzBootstrap
         PlayerSettings.SetScriptingBackend(androidTarget, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetManagedStrippingLevel(androidTarget, ManagedStrippingLevel.Medium);
-        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+        PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)24;
         PlayerSettings.Android.useCustomKeystore = false; // Debug keystore for direct sideload testing
 
-        // 2. Ensure Compiled Key & Package Vault + Clean Security Config + Encrypted Addressables + link.xml + Obfuz ON
+        // 2. Ensure Compiled Key & Package Vault + Clean Security Config + Encrypted Addressables + ObfuzBootstrap + link.xml + Obfuz Symbol Rules + Obfuz ON
         GameCoreSecurityWindow.SetupOrUpdateSecurityConfig(forceRegenerateKey: false);
 
         GameCoreSecurityWindow.EnableEncryptedAddressables();
-        string whitelistPath = GameCoreSecurityWindow.GenerateObfuzWhitelistXml();
-        // Copy whitelist to Assets/link.xml so IL2CPP stripping preserves SaveData, UIViews, and EncryptedAssetBundleProvider
-        File.Copy(whitelistPath, "Assets/link.xml", overwrite: true);
-
         if (ObfuzBridge.IsObfuzInstalled)
+        {
+            ObfuzBridge.EnsureObfuzBootstrapScript();
             ObfuzBridge.SetObfuzEnabled(true);
+        }
+        string whitelistPath = GameCoreSecurityWindow.GenerateObfuzWhitelistXml();
+        // Copy whitelist to Assets/link.xml so IL2CPP stripping preserves DI services, SaveData, UIViews, and EncryptedAssetBundleProvider
+        File.Copy(whitelistPath, "Assets/link.xml", overwrite: true);
 
         // 3. Put ALL Puzzle art sprites into Encrypted_GameAssets group (so AssetRipper cannot extract them!)
         var settings = AddressableAssetSettingsDefaultObject.Settings;
@@ -162,6 +164,19 @@ internal static class ObfuzBootstrap
         {
             ClearGemSpriteReferences(sceneBoard.gameObject, gemSpriteSet);
             EditorUtility.SetDirty(sceneBoard.gameObject);
+        }
+
+        // Clear plaintext Save encryption key from Scene Inspector (resolved securely at runtime via GameCoreSecurityKeyVault!)
+        var coreRoot = UnityEngine.Object.FindFirstObjectByType<GameCore.GameCoreRoot>(FindObjectsInactive.Include);
+        if (coreRoot != null)
+        {
+            var rso = new SerializedObject(coreRoot);
+            var keyProp = rso.FindProperty("_encryptionKey");
+            if (keyProp != null) keyProp.stringValue = string.Empty;
+            var encProp = rso.FindProperty("_encryptSaves");
+            if (encProp != null) encProp.boolValue = true;
+            rso.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(coreRoot);
         }
 
         EditorSceneManager.SaveScene(scene);

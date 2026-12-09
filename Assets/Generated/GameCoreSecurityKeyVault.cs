@@ -3,7 +3,9 @@
 using System.Text;
 using GameCore.Security;
 using UnityEngine;
+using UnityEngine.Scripting;
 
+[Preserve]
 internal static class GameCoreSecurityKeyVault
 {
     private static readonly byte[] _keyMask = { 0x13, 0x7A, 0x9C, 0x59, 0x92, 0x89, 0x7F, 0xE5, 0x90, 0x2C, 0xF2, 0xA4, 0x31, 0x7A, 0x86, 0x7E, 0x65, 0xA4, 0xAA, 0xFE, 0x2D, 0x75, 0x5D, 0x4B, 0xF8, 0x91, 0xD5, 0x62, 0x14, 0x32, 0x2C, 0x4B, 0x62, 0xFC, 0x8E, 0xD7, 0xE2, 0xE6, 0x2E, 0xAE, 0x79, 0x8A, 0xEC, 0x08 };
@@ -17,6 +19,7 @@ internal static class GameCoreSecurityKeyVault
     {
         GameCoreSecurityConfigSO.RegisterCompiledKeyProvider(ReconstructKey);
         GameCoreSecurityConfigSO.RegisterCompiledPackageNameProvider(ReconstructPackageName);
+        GameCore.GameCoreRoot.RuntimeSaveKeyProvider = ReconstructKey;
     }
 #endif
 
@@ -25,6 +28,7 @@ internal static class GameCoreSecurityKeyVault
     {
         GameCoreSecurityConfigSO.RegisterCompiledKeyProvider(ReconstructKey);
         GameCoreSecurityConfigSO.RegisterCompiledPackageNameProvider(ReconstructPackageName);
+        GameCore.GameCoreRoot.RuntimeSaveKeyProvider = ReconstructKey;
     }
 
     private static string ReconstructKey() => Decode(_keyData, _keyMask);
