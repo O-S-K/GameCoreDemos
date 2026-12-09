@@ -14,7 +14,7 @@ namespace GameCore.Demo.MatchPuzzle
     // ===========================
     // 2. MAIN MATCH-3 BOARD VIEW + PRESENTER
     // ===========================
-    public sealed class PuzzleBoardView : UIViewBase
+    public sealed class PuzzleBoardView : UIViewBase, IUnscaledTickable
     {
         private const int MaxGridDim = 8;
         private const int MaxTileSlots = MaxGridDim * MaxGridDim;
@@ -146,7 +146,22 @@ namespace GameCore.Demo.MatchPuzzle
             ConfigureBoardGrid(_activeSize);
         }
 
-        private void Update()
+        private void OnEnable()
+        {
+            UpdateManagerHub.Register(this);
+        }
+
+        private void OnDisable()
+        {
+            UpdateManagerHub.Unregister(this);
+        }
+
+        private void OnDestroy()
+        {
+            UpdateManagerHub.Unregister(this);
+        }
+
+        public void UnscaledTick(float unscaledDeltaTime)
         {
             float t = Time.unscaledTime;
 

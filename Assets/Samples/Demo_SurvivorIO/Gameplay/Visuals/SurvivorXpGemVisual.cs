@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using GameCore.Abstractions;
 using GameCore.Kernel;
+using GameCore.Kernel.Jobs;
 using UnityEngine;
 
 namespace GameCore.Demo.SurvivorIO
@@ -15,6 +16,7 @@ namespace GameCore.Demo.SurvivorIO
         public float MagnetSpeed;
         public float BobPhase;
 
+        private JobBobAndSpinner _jobBob;
         private Renderer _renderer;
         private MaterialPropertyBlock _mpb;
         private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -31,6 +33,18 @@ namespace GameCore.Demo.SurvivorIO
             _renderer.SetPropertyBlock(_mpb);
         }
 
+        public void SetJobBobActive(bool active, Vector3 basePos)
+        {
+            if (_jobBob == null)
+                _jobBob = GetComponent<JobBobAndSpinner>() ?? gameObject.AddComponent<JobBobAndSpinner>();
+
+            if (_jobBob.enabled != active)
+                _jobBob.enabled = active;
+
+            if (active)
+                _jobBob.Configure(bobAmplitude: 0.12f, bobFrequency: 3.5f, spinSpeedDeg: 90f, basePosition: basePos);
+        }
+
         public void OnSpawned()
         {
             Value = 1;
@@ -43,6 +57,7 @@ namespace GameCore.Demo.SurvivorIO
         public void OnDespawned()
         {
             IsMagnetized = false;
+            if (_jobBob != null) _jobBob.enabled = false;
         }
     }
 }

@@ -12,8 +12,9 @@ namespace GameCore.Demo.SurvivorIO
     /// projectiles, orbiting sawblades, lightning bolts, fireballs, XP gems, field pickups, VFX, camera shake)
     /// inside ONE ITickable loop with zero per-entity MonoBehaviour.Update() scripts.
     /// </summary>
-    public sealed partial class SurvivorSimulationSystem : ITickable, ILateTickable, IUnscaledTickable, IDisposable
+    public sealed partial class SurvivorSimulationSystem : ITickable, ILateTickable, IUnscaledTickable, ITickGrouped, IDisposable
     {
+        public TickGroup TickGroup => TickGroup.Gameplay;
         public const string GroupEnemies = "Survivor_Enemies";
         public const string GroupBosses = "Survivor_Bosses";
         public const string GroupBullets = "Survivor_Bullets";

@@ -25,6 +25,7 @@ namespace GameCore.Demo.SurvivorIO
             gem.Tier = tier;
             gem.IsMagnetized = false;
             gem.MagnetSpeed = 14f;
+            gem.SetJobBobActive(true, new Vector3(pos.x, 0.42f, pos.z));
 
             if (tier >= 2)
             {
@@ -74,6 +75,7 @@ namespace GameCore.Demo.SurvivorIO
                     big.Tier = 2;
                     big.transform.localScale = Vector3.one * 0.72f;
                     big.SetTint(ColorGemBoss);
+                    big.SetJobBobActive(true, new Vector3(mergePos.x, 0.42f, mergePos.z));
                     if (!_gems.Contains(big)) _gems.Add(big);
                 }
             }
@@ -88,6 +90,7 @@ namespace GameCore.Demo.SurvivorIO
             p.PickupType = type;
             p.Value = type == FieldPickupType.GoldCoin ? 25 : 1;
             p.transform.localScale = type == FieldPickupType.ScreenClearBomb ? Vector3.one * 0.85f : Vector3.one * 0.72f;
+            p.SetJobBobActive(true, new Vector3(pos.x, 0.65f, pos.z));
 
             switch (type)
             {
@@ -116,7 +119,10 @@ namespace GameCore.Demo.SurvivorIO
                 float sqrDist = toPlayer.sqrMagnitude;
 
                 if (!gem.IsMagnetized && sqrDist < pullSqr)
+                {
                     gem.IsMagnetized = true;
+                    gem.SetJobBobActive(false, pos);
+                }
 
                 if (gem.IsMagnetized)
                 {
@@ -125,12 +131,7 @@ namespace GameCore.Demo.SurvivorIO
                     if (dist > 0.001f)
                         gem.transform.position = pos + (toPlayer / dist) * (gem.MagnetSpeed * dt);
                 }
-                else
-                {
-                    gem.BobPhase += dt * 3.5f;
-                    gem.transform.position = new Vector3(pos.x, 0.42f + Mathf.Sin(gem.BobPhase) * 0.12f, pos.z);
-                    gem.transform.Rotate(0f, 90f * dt, 0f, Space.World);
-                }
+                // Idle bob + spin is now executed in parallel on worker threads via JobBobAndSpinner!
 
                 if (sqrDist < 0.92f * 0.92f)
                 {
@@ -151,16 +152,20 @@ namespace GameCore.Demo.SurvivorIO
                 var p = _pickups[i];
                 if (p == null || !p.gameObject.activeInHierarchy) { _pickups.RemoveAt(i); continue; }
 
-                p.BobPhase += dt * 4f;
                 Vector3 pos = p.transform.position;
-                p.transform.position = new Vector3(pos.x, 0.65f + Mathf.Sin(p.BobPhase) * 0.16f, pos.z);
-                p.transform.Rotate(0f, 120f * dt, 0f, Space.World);
-
                 Vector3 toPlayer = playerPos - pos;
                 toPlayer.y = 0f;
                 float sqrDist = toPlayer.sqrMagnitude;
                 if (sqrDist < 3.0f * 3.0f)
+                {
+                    if (!p.IsBeingPulled)
+                    {
+                        p.IsBeingPulled = true;
+                        p.SetJobBobActive(false, pos);
+                    }
                     p.transform.position += toPlayer.normalized * (11f * dt);
+                }
+                // Idle bob + spin runs in parallel on worker threads via JobBobAndSpinner!
 
                 if (sqrDist < 1.1f * 1.1f)
                 {
@@ -185,6 +190,7 @@ namespace GameCore.Demo.SurvivorIO
                         {
                             _gems[i].IsMagnetized = true;
                             _gems[i].MagnetSpeed = 24f;
+                            _gems[i].SetJobBobActive(false, _gems[i].transform.position);
                         }
                     }
                     SpawnExpandingRingVfx(_player.position, 8f, 0.4f, ColorPickupMagnet);
