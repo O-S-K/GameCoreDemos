@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Encrypted_GameAssets
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Encrypted_GameAssets
+  m_GUID: aedec82255ee13547a765049b365b2aa
+  m_SerializeEntries:
+  - m_GUID: 4006d9d6a9e285d4c81570fd56d36652
+    m_Address: spr_gem_5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4a15ec1ae9a41f54bb0d5c08331837b9
+    m_Address: spr_gem_4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8c17fb1ebc4dab04395d9ac02b4c35ef
+    m_Address: spr_gem_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 97b9e652d3b096a4d8243bf3b4460949
+    m_Address: spr_gem_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9a97e83a5144827428bb3a337d0a0cbd
+    m_Address: spr_gem_0
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fa88a873013e21042914d84f88813799
+    m_Address: spr_gem_1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 73e9cc5326407444ea3d90af1fff5218, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 53032a0847d6d934aaa22312f507135b, type: 2}
+    - {fileID: 11400000, guid: 2d77f7221078c5348aade72a765e62b1, type: 2}

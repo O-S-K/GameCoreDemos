@@ -5,6 +5,7 @@
     "UnityEditor.TestRunner",
     "GameCore.Core",
     "GameCore.Modules",
+    "GameCore.Security",
     "GameCore.Demo.FPSArena",
     "GameCore.Demo.SurvivorIO",
     "GameCore.Demo.MatchPuzzle",

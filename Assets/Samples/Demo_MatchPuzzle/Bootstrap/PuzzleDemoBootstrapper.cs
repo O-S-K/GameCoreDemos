@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -7,10 +8,13 @@ using GameCore.Audio;
 using GameCore.Kernel;
 using GameCore.Pooling;
 using GameCore.Scene;
+using GameCore.Security;
 using GameCore.Storage;
 using GameCore.UI;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 using UnityEngine.EventSystems;
+using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace GameCore.Demo.MatchPuzzle
 {
@@ -37,6 +41,7 @@ namespace GameCore.Demo.MatchPuzzle
         private AudioLibrarySO _runtimeAudioLib;
         private GameObject _resolvedBurstVfxPrefab;
         private GameObject _resolvedFloatingBannerPrefab;
+        private Action<SecurityViolationInfo> _securityHandler;
 
         protected override void ConfigureRoot(ServiceContainer container)
         {
@@ -134,8 +139,20 @@ namespace GameCore.Demo.MatchPuzzle
                 ct);
             state.SyncInventoryFromSave();
 
+            // Enable GameCore.Security runtime guards (Memory Anti-Cheat + Package Integrity)
+            _securityHandler = info =>
+            {
+                state.SecurityTamperDetected = true;
+                Core.Log.Warn($"Security violation detected in MatchPuzzle: {info.Type} - {info.Detail}", "Security");
+            };
+            SecurityEvents.OnViolationDetected += _securityHandler;
+            AppIntegrityGuard.VerifyPackageOnBoot(ct: ct);
+
             // Start chill BGM crossfade
             Core.Audio.PlayMusic("bgm_puzzle_chill", crossFadeSeconds: 0.6f, volume: 0.45f);
+
+            // If sprites were stripped from Scene/Prefab for Encrypted Addressables APK build, load them securely from Encrypted_GameAssets bundle!
+            await EnsureArtSpritesLoadedAsync(ct);
 
             // Open main board view & start highest unlocked Saga level
             var boardView = await Core.UI.OpenAsync<PuzzleBoardView>(ct: ct);
@@ -145,8 +162,47 @@ namespace GameCore.Demo.MatchPuzzle
             await controller.StartLevelAsync(state.SaveData.HighestUnlockedLevel, ct);
         }
 
+        private async UniTask EnsureArtSpritesLoadedAsync(CancellationToken ct)
+        {
+            if (_gemSprites != null && _gemSprites.Length >= 6 && _gemSprites[0] != null)
+                return;
+
+            _gemSprites = new Sprite[6];
+            for (int i = 0; i < 6; i++)
+                _gemSprites[i] = await LoadSpriteAddressableSafeAsync($"spr_gem_{i}", ct);
+
+            if (_iceSprite == null)
+                _iceSprite = await LoadSpriteAddressableSafeAsync("spr_ice_blocker", ct);
+            if (_panelSprite == null)
+                _panelSprite = await LoadSpriteAddressableSafeAsync("spr_ui_panel_rounded", ct);
+        }
+
+        private static async UniTask<Sprite> LoadSpriteAddressableSafeAsync(string key, CancellationToken ct)
+        {
+            try
+            {
+                var op = Addressables.LoadAssetAsync<Sprite>(key);
+                while (!op.IsDone)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    await UniTask.Yield(PlayerLoopTiming.Update, ct);
+                }
+                return op.Status == AsyncOperationStatus.Succeeded ? op.Result : null;
+            }
+            catch (Exception ex)
+            {
+                Core.Log.Warn($"Addressables sprite '{key}' load skipped: {ex.Message}", "Assets");
+                return null;
+            }
+        }
+
         protected override void OnDestroy()
         {
+            if (_securityHandler != null)
+            {
+                SecurityEvents.OnViolationDetected -= _securityHandler;
+                _securityHandler = null;
+            }
             base.OnDestroy();
             for (int i = 0; i < _runtimeTemplates.Count; i++)
             {

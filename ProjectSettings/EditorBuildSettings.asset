@@ -14,5 +14,6 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Demo3_MatchPuzzle.unity
     guid: 3c9a267e491f3d046a0e14f8d69d0e21
-  m_configObjects: {}
+  m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: 10145b67a9565094e816af43da867d02, type: 2}
   m_UseUCBPForAssetBundles: 0

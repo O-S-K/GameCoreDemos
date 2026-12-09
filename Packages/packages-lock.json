@@ -1,5 +1,12 @@
 {
   "dependencies": {
+    "com.code-philosophy.obfuz": {
+      "version": "https://github.com/focus-creative-games/obfuz.git",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "b83c53d4df525232a4d8e783d68995706b3a5d5d"
+    },
     "com.cysharp.unitask": {
       "version": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask",
       "depth": 0,
@@ -14,6 +21,15 @@
       "dependencies": {
         "com.unity.addressables": "1.21.19",
         "com.unity.nuget.newtonsoft-json": "3.2.1"
+      }
+    },
+    "com.gamecore.security": {
+      "version": "file:G:/Work/Projects/GameCoreSecurity",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.gamecore.framework": "1.0.0",
+        "com.unity.addressables": "2.0.0"
       }
     },
     "com.unity.2d.sprite": {

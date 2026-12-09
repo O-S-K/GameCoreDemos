@@ -6,6 +6,7 @@ using GameCore.Demo.FPSArena;
 using GameCore.Demo.MatchPuzzle;
 using GameCore.Demo.SurvivorIO;
 using GameCore.Kernel;
+using GameCore.Security;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -258,7 +259,16 @@ namespace GameCore.Demo.PlayModeTests
             string expectedXml = Path.Combine(Application.persistentDataPath, "PuzzleExports", $"level_{state.CurrentLevel.Value}.xml");
             Assert.IsTrue(File.Exists(expectedXml), $"Exported XML should exist at {expectedXml}");
 
-            // Verify Encrypted+Compressed AutoSave
+            // Verify Encrypted+Compressed AutoSave & GameCore.Security integration on Demo 3 Puzzle
+            Assert.IsTrue(state.VerifyEconomyIntegrity(), "ProtectedInt mirrors should match PuzzleSessionState values.");
+            Assert.AreEqual(state.Score.Value, (int)state.SecureScore);
+            Assert.AreEqual(state.Coins.Value, (int)state.SecureCoins);
+            Assert.IsFalse(state.SecurityTamperDetected);
+            Assert.IsTrue(AppIntegrityGuard.IsPackageValid(), "AppIntegrityGuard should pass for valid package.");
+            var secCfg = GameCoreSecurityConfigSO.LoadActive();
+            Assert.IsNotNull(secCfg, "GameCoreSecurityConfig.asset should be generated in Resources.");
+            Assert.IsTrue(secCfg.HasCustomKey, "Security config should have a generated 32-byte custom key.");
+
             controller.SaveWinProgress(1, 3);
             root.Resolve<IAutoSaveService>().FlushAllImmediate();
         }

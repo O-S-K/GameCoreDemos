@@ -1,5 +1,6 @@
 using System;
 using GameCore.Kernel;
+using GameCore.Security;
 
 namespace GameCore.Demo.MatchPuzzle
 {
@@ -48,6 +49,31 @@ namespace GameCore.Demo.MatchPuzzle
         public int HintR2 = -1;
         public int HintC2 = -1;
 
+        // Memory-protected mirrors (defeat GameGuardian / Cheat Engine RAM scanners)
+        public ProtectedInt SecureCoins = 150;
+        public ProtectedInt SecureScore = 0;
+        public ProtectedInt SecureMovesLeft = 15;
+        public bool SecurityTamperDetected;
+
+        private readonly SubscriptionBag _securitySubs = new();
+
+        public PuzzleSessionState()
+        {
+            _securitySubs.Add(Coins.Subscribe(v => SecureCoins = v, invokeImmediately: true));
+            _securitySubs.Add(Score.Subscribe(v => SecureScore = v, invokeImmediately: true));
+            _securitySubs.Add(MovesLeft.Subscribe(v => SecureMovesLeft = v, invokeImmediately: true));
+        }
+
+        public bool VerifyEconomyIntegrity()
+        {
+            bool intact = SecureCoins.Value == Coins.Value
+                       && SecureScore.Value == Score.Value
+                       && SecureMovesLeft.Value == MovesLeft.Value;
+            if (!intact)
+                SecurityTamperDetected = true;
+            return intact;
+        }
+
         public void SyncInventoryFromSave()
         {
             if (SaveData == null) SaveData = new PuzzleProgressSaveData();
@@ -78,6 +104,7 @@ namespace GameCore.Demo.MatchPuzzle
 
         public void Dispose()
         {
+            _securitySubs.Dispose();
             CurrentLevel.Dispose();
             ChapterName.Dispose();
             Score.Dispose();

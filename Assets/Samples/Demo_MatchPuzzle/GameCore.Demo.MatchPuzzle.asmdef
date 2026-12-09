@@ -4,7 +4,10 @@
   "references": [
     "GameCore.Core",
     "GameCore.Modules",
-    "UniTask"
+    "GameCore.Security",
+    "UniTask",
+    "Unity.Addressables",
+    "Unity.ResourceManager"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
