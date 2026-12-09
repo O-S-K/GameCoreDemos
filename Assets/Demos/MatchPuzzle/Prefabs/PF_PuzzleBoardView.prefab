@@ -13164,6 +13164,7 @@ GameObject:
   - component: {fileID: 5460681716094660358}
   - component: {fileID: 6440156386497311930}
   - component: {fileID: 4145580249533572525}
+  - component: {fileID: 4161744399074412320}
   m_Layer: 0
   m_Name: ExtraMovesBtn
   m_TagString: Untagged
@@ -13271,6 +13272,41 @@ MonoBehaviour:
   m_Interactable: 1
   m_TargetGraphic: {fileID: 6440156386497311930}
   m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &4161744399074412320
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2711214849800314196}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 719cc251846d56142a3a79729a4dd0e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameCore.UIAnimation::GameCore.UIAnimation.UIButtonJuice
+  _targetRect: {fileID: 0}
+  _colorTarget: {fileID: 0}
+  _selectable: {fileID: 0}
+  _enableHover: 1
+  _hoverScale: 1.05
+  _hoverDuration: 0.12
+  _hoverEase: 5
+  _enablePress: 1
+  _pressScale: 0.9
+  _pressDuration: 0.07
+  _pressEase: 5
+  _tintOnPress: 0
+  _pressTint: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  _releaseDuration: 0.16
+  _releaseEase: 23
+  _punchOnClick: 1
+  _punchAmplitude: 0.12
+  _punchDuration: 0.24
+  _clickSfxKey: 
+  _hoverSfxKey: 
+  _onJuiceClick:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1 &2713298578114962186
@@ -19108,6 +19144,7 @@ GameObject:
   - component: {fileID: 5373648073644240135}
   - component: {fileID: 4538620938339339791}
   - component: {fileID: 999663978206965630}
+  - component: {fileID: 1254159449780147936}
   m_Layer: 0
   m_Name: ImportXmlBtn
   m_TagString: Untagged
@@ -19215,6 +19252,41 @@ MonoBehaviour:
   m_Interactable: 1
   m_TargetGraphic: {fileID: 4538620938339339791}
   m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &1254159449780147936
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4044964400502461012}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 719cc251846d56142a3a79729a4dd0e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameCore.UIAnimation::GameCore.UIAnimation.UIButtonJuice
+  _targetRect: {fileID: 0}
+  _colorTarget: {fileID: 0}
+  _selectable: {fileID: 0}
+  _enableHover: 1
+  _hoverScale: 1.03
+  _hoverDuration: 0.12
+  _hoverEase: 5
+  _enablePress: 1
+  _pressScale: 0.95
+  _pressDuration: 0.07
+  _pressEase: 5
+  _tintOnPress: 0
+  _pressTint: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  _releaseDuration: 0.16
+  _releaseEase: 5
+  _punchOnClick: 0
+  _punchAmplitude: 0.12
+  _punchDuration: 0.24
+  _clickSfxKey: 
+  _hoverSfxKey: 
+  _onJuiceClick:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1 &4053113169500896018
@@ -20258,6 +20330,7 @@ GameObject:
   - component: {fileID: 5204396101472650220}
   - component: {fileID: 5134597516599240250}
   - component: {fileID: 3812603224247261436}
+  - component: {fileID: 2546591961296459309}
   m_Layer: 0
   m_Name: LevelsBtn
   m_TagString: Untagged
@@ -20365,6 +20438,41 @@ MonoBehaviour:
   m_Interactable: 1
   m_TargetGraphic: {fileID: 5134597516599240250}
   m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &2546591961296459309
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4297217578362423186}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 719cc251846d56142a3a79729a4dd0e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameCore.UIAnimation::GameCore.UIAnimation.UIButtonJuice
+  _targetRect: {fileID: 0}
+  _colorTarget: {fileID: 0}
+  _selectable: {fileID: 0}
+  _enableHover: 1
+  _hoverScale: 1.04
+  _hoverDuration: 0.12
+  _hoverEase: 5
+  _enablePress: 1
+  _pressScale: 0.92
+  _pressDuration: 0.07
+  _pressEase: 5
+  _tintOnPress: 0
+  _pressTint: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  _releaseDuration: 0.16
+  _releaseEase: 23
+  _punchOnClick: 0
+  _punchAmplitude: 0.12
+  _punchDuration: 0.24
+  _clickSfxKey: 
+  _hoverSfxKey: 
+  _onJuiceClick:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1 &4307080858869882638
@@ -20966,6 +21074,7 @@ GameObject:
   - component: {fileID: 2793535826723245638}
   - component: {fileID: 4762147549360418019}
   - component: {fileID: 1461656651023989899}
+  - component: {fileID: 5395417820946687447}
   m_Layer: 0
   m_Name: ExportXmlBtn
   m_TagString: Untagged
@@ -21073,6 +21182,41 @@ MonoBehaviour:
   m_Interactable: 1
   m_TargetGraphic: {fileID: 4762147549360418019}
   m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &5395417820946687447
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4479445924724872173}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 719cc251846d56142a3a79729a4dd0e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameCore.UIAnimation::GameCore.UIAnimation.UIButtonJuice
+  _targetRect: {fileID: 0}
+  _colorTarget: {fileID: 0}
+  _selectable: {fileID: 0}
+  _enableHover: 1
+  _hoverScale: 1.03
+  _hoverDuration: 0.12
+  _hoverEase: 5
+  _enablePress: 1
+  _pressScale: 0.95
+  _pressDuration: 0.07
+  _pressEase: 5
+  _tintOnPress: 0
+  _pressTint: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  _releaseDuration: 0.16
+  _releaseEase: 5
+  _punchOnClick: 0
+  _punchAmplitude: 0.12
+  _punchDuration: 0.24
+  _clickSfxKey: 
+  _hoverSfxKey: 
+  _onJuiceClick:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1 &4480500285625622259
@@ -27026,6 +27170,9 @@ MonoBehaviour:
   _layer: 1
   _closePolicy: 1
   _isSceneBound: 1
+  _useBackdrop: 0
+  _closeOnBackdropClick: 0
+  _backdropColor: {r: 0, g: 0, b: 0, a: 0.62}
   _gemSprites:
   - {fileID: 21300000, guid: 9a97e83a5144827428bb3a337d0a0cbd, type: 3}
   - {fileID: 21300000, guid: fa88a873013e21042914d84f88813799, type: 3}
@@ -33536,6 +33683,7 @@ GameObject:
   - component: {fileID: 2322957777869942715}
   - component: {fileID: 6054559127095106706}
   - component: {fileID: 6633380614707558987}
+  - component: {fileID: 4634835757542355266}
   m_Layer: 0
   m_Name: HammerBtn
   m_TagString: Untagged
@@ -33643,6 +33791,41 @@ MonoBehaviour:
   m_Interactable: 1
   m_TargetGraphic: {fileID: 6054559127095106706}
   m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &4634835757542355266
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6794618770631472045}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 719cc251846d56142a3a79729a4dd0e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameCore.UIAnimation::GameCore.UIAnimation.UIButtonJuice
+  _targetRect: {fileID: 0}
+  _colorTarget: {fileID: 0}
+  _selectable: {fileID: 0}
+  _enableHover: 1
+  _hoverScale: 1.05
+  _hoverDuration: 0.12
+  _hoverEase: 5
+  _enablePress: 1
+  _pressScale: 0.9
+  _pressDuration: 0.07
+  _pressEase: 5
+  _tintOnPress: 0
+  _pressTint: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  _releaseDuration: 0.16
+  _releaseEase: 23
+  _punchOnClick: 1
+  _punchAmplitude: 0.12
+  _punchDuration: 0.24
+  _clickSfxKey: 
+  _hoverSfxKey: 
+  _onJuiceClick:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1 &6801256242506091814
@@ -38828,6 +39011,7 @@ GameObject:
   - component: {fileID: 3087877293698268646}
   - component: {fileID: 56533346848681503}
   - component: {fileID: 8071353345812740337}
+  - component: {fileID: 3744493227889551699}
   m_Layer: 0
   m_Name: ShuffleBtn
   m_TagString: Untagged
@@ -38935,6 +39119,41 @@ MonoBehaviour:
   m_Interactable: 1
   m_TargetGraphic: {fileID: 56533346848681503}
   m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &3744493227889551699
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7891452056580983061}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 719cc251846d56142a3a79729a4dd0e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameCore.UIAnimation::GameCore.UIAnimation.UIButtonJuice
+  _targetRect: {fileID: 0}
+  _colorTarget: {fileID: 0}
+  _selectable: {fileID: 0}
+  _enableHover: 1
+  _hoverScale: 1.05
+  _hoverDuration: 0.12
+  _hoverEase: 5
+  _enablePress: 1
+  _pressScale: 0.9
+  _pressDuration: 0.07
+  _pressEase: 5
+  _tintOnPress: 0
+  _pressTint: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  _releaseDuration: 0.16
+  _releaseEase: 23
+  _punchOnClick: 1
+  _punchAmplitude: 0.12
+  _punchDuration: 0.24
+  _clickSfxKey: 
+  _hoverSfxKey: 
+  _onJuiceClick:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1 &7922143936892848066
@@ -42299,6 +42518,7 @@ GameObject:
   - component: {fileID: 3016309334770523150}
   - component: {fileID: 5797987824868718501}
   - component: {fileID: 6947164272848762998}
+  - component: {fileID: 1234368188369783044}
   m_Layer: 0
   m_Name: SettingsBtn
   m_TagString: Untagged
@@ -42406,6 +42626,41 @@ MonoBehaviour:
   m_Interactable: 1
   m_TargetGraphic: {fileID: 5797987824868718501}
   m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &1234368188369783044
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8517581613538758505}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 719cc251846d56142a3a79729a4dd0e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameCore.UIAnimation::GameCore.UIAnimation.UIButtonJuice
+  _targetRect: {fileID: 0}
+  _colorTarget: {fileID: 0}
+  _selectable: {fileID: 0}
+  _enableHover: 1
+  _hoverScale: 1.04
+  _hoverDuration: 0.12
+  _hoverEase: 5
+  _enablePress: 1
+  _pressScale: 0.92
+  _pressDuration: 0.07
+  _pressEase: 5
+  _tintOnPress: 0
+  _pressTint: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  _releaseDuration: 0.16
+  _releaseEase: 23
+  _punchOnClick: 0
+  _punchAmplitude: 0.12
+  _punchDuration: 0.24
+  _clickSfxKey: 
+  _hoverSfxKey: 
+  _onJuiceClick:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1 &8554552885594893329

@@ -6,6 +6,7 @@
     "com.gamecore.debug": "file:G:/Work/Projects/GameCoreDebug",
     "com.gamecore.framework": "file:G:/Work/Projects/GameCoreFramework",
     "com.gamecore.security": "file:G:/Work/Projects/GameCoreSecurity",
+    "com.gamecore.uianimation": "file:G:/Work/Projects/GameCoreUIAnimation",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.2d.tilemap": "1.0.0",
     "com.unity.addressables": "2.10.3",
@@ -58,6 +59,7 @@
   "testables": [
     "com.gamecore.debug",
     "com.gamecore.framework",
-    "com.gamecore.security"
+    "com.gamecore.security",
+    "com.gamecore.uianimation"
   ]
 }

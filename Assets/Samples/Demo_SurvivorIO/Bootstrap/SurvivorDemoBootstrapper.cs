@@ -60,7 +60,7 @@ namespace GameCore.Demo.SurvivorIO
                     .Install(new PoolingModuleInstaller(_poolCatalog))
                     .Install(new StorageModuleInstaller(encryptionPassphrase: "survivor-demo-key"))
                     .Install(new SceneModuleInstaller(useAddressables: false))
-                    .Install(new UIModuleInstaller(uiCatalog, UIRootConfig.LandscapeOverlay, new CanvasGroupFadeTransition(0.12f)))
+                    .Install(new UIModuleInstaller(uiCatalog, UIRootConfig.LandscapeOverlay, GameCoreRoot.ResolveTransition(new CanvasGroupFadeTransition(0.12f))))
                     .Install(new AudioModuleInstaller(audioLib));
             }
 

@@ -1285,6 +1285,9 @@ MonoBehaviour:
   _layer: 1
   _closePolicy: 1
   _isSceneBound: 1
+  _useBackdrop: 0
+  _closeOnBackdropClick: 0
+  _backdropColor: {r: 0, g: 0, b: 0, a: 0.62}
   _scoreHeaderText: {fileID: 9175100286507806647}
   _bannerText: {fileID: 6778593565828502576}
   _hpText: {fileID: 4917703188563163104}

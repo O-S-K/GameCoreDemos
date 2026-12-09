@@ -444,6 +444,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1514202573577302556}
   - component: {fileID: 8688336116972162861}
+  - component: {fileID: 1114010423490269686}
+  - component: {fileID: 3783801367851196964}
   m_Layer: 0
   m_Name: PF_FpsPauseView
   m_TagString: Untagged
@@ -486,6 +488,9 @@ MonoBehaviour:
   _layer: 2
   _closePolicy: 0
   _isSceneBound: 0
+  _useBackdrop: 0
+  _closeOnBackdropClick: 0
+  _backdropColor: {r: 0, g: 0, b: 0, a: 0.62}
   _sensitivitySlider: {fileID: 513160444982236656}
   _sensitivityValue: {fileID: 1218456556607440086}
   _sfxSlider: {fileID: 8087263858329760730}
@@ -496,6 +501,425 @@ MonoBehaviour:
   _resetCareerButton: {fileID: 3699263883570228512}
   _quitButton: {fileID: 2559288166601449430}
   _careerSummaryText: {fileID: 2677648346243785714}
+--- !u!225 &1114010423490269686
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 647324971062985788}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
+--- !u!114 &3783801367851196964
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 647324971062985788}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63ffd7638e2eb2448824fed4f9d7e47f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameCore.UIAnimation::GameCore.UIAnimation.UIAnimator
+  _clips:
+  - Name: Show
+    LoopMode: 0
+    LoopCount: 0
+    UseUnscaledTime: 1
+    ManageCanvasGroupInteraction: 1
+    InteractableAtEnd: 1
+    Tracks:
+    - Enabled: 1
+      Label: 
+      Target: {fileID: 0}
+      Kind: 5
+      Delay: 0
+      Duration: 0.16
+      Ease: 5
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ValueMode: 0
+      ApplyStartStateOnInit: 1
+      FromVector: {x: 0, y: 0, z: 0}
+      ToVector: {x: 1, y: 1, z: 1}
+      FromFloat: 0
+      ToFloat: 1
+      FromColor: {r: 1, g: 1, b: 1, a: 0}
+      ToColor: {r: 1, g: 1, b: 1, a: 1}
+      PunchStrength: {x: 0.2, y: 0.2, z: 0}
+      Vibrato: 3
+      Elasticity: 0.5
+      ShakeStrength: 14
+      ShakeFrequency: 28
+      ShakeAxes: {x: 1, y: 1}
+      NumberFormat: '{0:N0}'
+      NumberPrefix: 
+      NumberSuffix: 
+      WholeNumbers: 1
+      OnTrigger:
+        m_PersistentCalls:
+          m_Calls: []
+    - Enabled: 1
+      Label: 
+      Target: {fileID: 5787298368748095303}
+      Kind: 2
+      Delay: 0
+      Duration: 0.22
+      Ease: 8
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ValueMode: 1
+      ApplyStartStateOnInit: 1
+      FromVector: {x: 0.86, y: 0.86, z: 1}
+      ToVector: {x: 1, y: 1, z: 1}
+      FromFloat: 0
+      ToFloat: 1
+      FromColor: {r: 1, g: 1, b: 1, a: 0}
+      ToColor: {r: 1, g: 1, b: 1, a: 1}
+      PunchStrength: {x: 0.2, y: 0.2, z: 0}
+      Vibrato: 3
+      Elasticity: 0.5
+      ShakeStrength: 14
+      ShakeFrequency: 28
+      ShakeAxes: {x: 1, y: 1}
+      NumberFormat: '{0:N0}'
+      NumberPrefix: 
+      NumberSuffix: 
+      WholeNumbers: 1
+      OnTrigger:
+        m_PersistentCalls:
+          m_Calls: []
+    - Enabled: 1
+      Label: 
+      Target: {fileID: 7422009354843551585}
+      Kind: 2
+      Delay: 0.07
+      Duration: 0.2
+      Ease: 23
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ValueMode: 1
+      ApplyStartStateOnInit: 1
+      FromVector: {x: 0.75, y: 0.75, z: 1}
+      ToVector: {x: 1, y: 1, z: 1}
+      FromFloat: 0
+      ToFloat: 1
+      FromColor: {r: 1, g: 1, b: 1, a: 0}
+      ToColor: {r: 1, g: 1, b: 1, a: 1}
+      PunchStrength: {x: 0.2, y: 0.2, z: 0}
+      Vibrato: 3
+      Elasticity: 0.5
+      ShakeStrength: 14
+      ShakeFrequency: 28
+      ShakeAxes: {x: 1, y: 1}
+      NumberFormat: '{0:N0}'
+      NumberPrefix: 
+      NumberSuffix: 
+      WholeNumbers: 1
+      OnTrigger:
+        m_PersistentCalls:
+          m_Calls: []
+    - Enabled: 1
+      Label: 
+      Target: {fileID: 830984039037448702}
+      Kind: 2
+      Delay: 0.11
+      Duration: 0.2
+      Ease: 23
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ValueMode: 1
+      ApplyStartStateOnInit: 1
+      FromVector: {x: 0.75, y: 0.75, z: 1}
+      ToVector: {x: 1, y: 1, z: 1}
+      FromFloat: 0
+      ToFloat: 1
+      FromColor: {r: 1, g: 1, b: 1, a: 0}
+      ToColor: {r: 1, g: 1, b: 1, a: 1}
+      PunchStrength: {x: 0.2, y: 0.2, z: 0}
+      Vibrato: 3
+      Elasticity: 0.5
+      ShakeStrength: 14
+      ShakeFrequency: 28
+      ShakeAxes: {x: 1, y: 1}
+      NumberFormat: '{0:N0}'
+      NumberPrefix: 
+      NumberSuffix: 
+      WholeNumbers: 1
+      OnTrigger:
+        m_PersistentCalls:
+          m_Calls: []
+    - Enabled: 1
+      Label: 
+      Target: {fileID: 5826808273624804922}
+      Kind: 2
+      Delay: 0.15
+      Duration: 0.2
+      Ease: 23
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ValueMode: 1
+      ApplyStartStateOnInit: 1
+      FromVector: {x: 0.75, y: 0.75, z: 1}
+      ToVector: {x: 1, y: 1, z: 1}
+      FromFloat: 0
+      ToFloat: 1
+      FromColor: {r: 1, g: 1, b: 1, a: 0}
+      ToColor: {r: 1, g: 1, b: 1, a: 1}
+      PunchStrength: {x: 0.2, y: 0.2, z: 0}
+      Vibrato: 3
+      Elasticity: 0.5
+      ShakeStrength: 14
+      ShakeFrequency: 28
+      ShakeAxes: {x: 1, y: 1}
+      NumberFormat: '{0:N0}'
+      NumberPrefix: 
+      NumberSuffix: 
+      WholeNumbers: 1
+      OnTrigger:
+        m_PersistentCalls:
+          m_Calls: []
+    OnStarted:
+      m_PersistentCalls:
+        m_Calls: []
+    OnCompleted:
+      m_PersistentCalls:
+        m_Calls: []
+  - Name: Hide
+    LoopMode: 0
+    LoopCount: 0
+    UseUnscaledTime: 1
+    ManageCanvasGroupInteraction: 1
+    InteractableAtEnd: 0
+    Tracks:
+    - Enabled: 1
+      Label: 
+      Target: {fileID: 0}
+      Kind: 5
+      Delay: 0
+      Duration: 0.13
+      Ease: 4
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ValueMode: 0
+      ApplyStartStateOnInit: 1
+      FromVector: {x: 0, y: 0, z: 0}
+      ToVector: {x: 1, y: 1, z: 1}
+      FromFloat: 1
+      ToFloat: 0
+      FromColor: {r: 1, g: 1, b: 1, a: 0}
+      ToColor: {r: 1, g: 1, b: 1, a: 1}
+      PunchStrength: {x: 0.2, y: 0.2, z: 0}
+      Vibrato: 3
+      Elasticity: 0.5
+      ShakeStrength: 14
+      ShakeFrequency: 28
+      ShakeAxes: {x: 1, y: 1}
+      NumberFormat: '{0:N0}'
+      NumberPrefix: 
+      NumberSuffix: 
+      WholeNumbers: 1
+      OnTrigger:
+        m_PersistentCalls:
+          m_Calls: []
+    - Enabled: 1
+      Label: 
+      Target: {fileID: 5787298368748095303}
+      Kind: 2
+      Delay: 0
+      Duration: 0.14
+      Ease: 4
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve:
+        - serializedVersion: 3
+          time: 0
+          value: 0
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        - serializedVersion: 3
+          time: 1
+          value: 1
+          inSlope: 0
+          outSlope: 0
+          tangentMode: 0
+          weightedMode: 0
+          inWeight: 0
+          outWeight: 0
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+      ValueMode: 1
+      ApplyStartStateOnInit: 1
+      FromVector: {x: 1, y: 1, z: 1}
+      ToVector: {x: 0.9, y: 0.9, z: 1}
+      FromFloat: 0
+      ToFloat: 1
+      FromColor: {r: 1, g: 1, b: 1, a: 0}
+      ToColor: {r: 1, g: 1, b: 1, a: 1}
+      PunchStrength: {x: 0.2, y: 0.2, z: 0}
+      Vibrato: 3
+      Elasticity: 0.5
+      ShakeStrength: 14
+      ShakeFrequency: 28
+      ShakeAxes: {x: 1, y: 1}
+      NumberFormat: '{0:N0}'
+      NumberPrefix: 
+      NumberSuffix: 
+      WholeNumbers: 1
+      OnTrigger:
+        m_PersistentCalls:
+          m_Calls: []
+    OnStarted:
+      m_PersistentCalls:
+        m_Calls: []
+    OnCompleted:
+      m_PersistentCalls:
+        m_Calls: []
+  _playOnEnable: 0
+  _playOnEnableClip: Show
+  _stopOnDisable: 1
+  _restoreInitialOnDisable: 0
 --- !u!1 &830984039037448702
 GameObject:
   m_ObjectHideFlags: 0
@@ -508,6 +932,7 @@ GameObject:
   - component: {fileID: 3765597067062023843}
   - component: {fileID: 1041215356301229605}
   - component: {fileID: 3699263883570228512}
+  - component: {fileID: 6779913703262402355}
   m_Layer: 0
   m_Name: BtnResetCareer
   m_TagString: Untagged
@@ -615,6 +1040,41 @@ MonoBehaviour:
   m_Interactable: 1
   m_TargetGraphic: {fileID: 1041215356301229605}
   m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &6779913703262402355
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 830984039037448702}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 719cc251846d56142a3a79729a4dd0e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameCore.UIAnimation::GameCore.UIAnimation.UIButtonJuice
+  _targetRect: {fileID: 0}
+  _colorTarget: {fileID: 0}
+  _selectable: {fileID: 0}
+  _enableHover: 1
+  _hoverScale: 1.03
+  _hoverDuration: 0.12
+  _hoverEase: 5
+  _enablePress: 1
+  _pressScale: 0.95
+  _pressDuration: 0.07
+  _pressEase: 5
+  _tintOnPress: 0
+  _pressTint: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  _releaseDuration: 0.16
+  _releaseEase: 5
+  _punchOnClick: 0
+  _punchAmplitude: 0.12
+  _punchDuration: 0.24
+  _clickSfxKey: 
+  _hoverSfxKey: 
+  _onJuiceClick:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1 &2468809452516281704
@@ -1754,6 +2214,7 @@ GameObject:
   - component: {fileID: 5835556253929417765}
   - component: {fileID: 1947719644881289696}
   - component: {fileID: 2559288166601449430}
+  - component: {fileID: 9099088943653126830}
   m_Layer: 0
   m_Name: BtnQuit
   m_TagString: Untagged
@@ -1861,6 +2322,41 @@ MonoBehaviour:
   m_Interactable: 1
   m_TargetGraphic: {fileID: 1947719644881289696}
   m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &9099088943653126830
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5826808273624804922}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 719cc251846d56142a3a79729a4dd0e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameCore.UIAnimation::GameCore.UIAnimation.UIButtonJuice
+  _targetRect: {fileID: 0}
+  _colorTarget: {fileID: 0}
+  _selectable: {fileID: 0}
+  _enableHover: 1
+  _hoverScale: 1.03
+  _hoverDuration: 0.12
+  _hoverEase: 5
+  _enablePress: 1
+  _pressScale: 0.95
+  _pressDuration: 0.07
+  _pressEase: 5
+  _tintOnPress: 0
+  _pressTint: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  _releaseDuration: 0.16
+  _releaseEase: 5
+  _punchOnClick: 0
+  _punchAmplitude: 0.12
+  _punchDuration: 0.24
+  _clickSfxKey: 
+  _hoverSfxKey: 
+  _onJuiceClick:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1 &6165022251764671139
@@ -2271,6 +2767,7 @@ GameObject:
   - component: {fileID: 2676172269165445061}
   - component: {fileID: 6568311563943856190}
   - component: {fileID: 2201935635026356616}
+  - component: {fileID: 5631826105056693202}
   m_Layer: 0
   m_Name: BtnResume
   m_TagString: Untagged
@@ -2378,6 +2875,41 @@ MonoBehaviour:
   m_Interactable: 1
   m_TargetGraphic: {fileID: 6568311563943856190}
   m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &5631826105056693202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7422009354843551585}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 719cc251846d56142a3a79729a4dd0e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameCore.UIAnimation::GameCore.UIAnimation.UIButtonJuice
+  _targetRect: {fileID: 0}
+  _colorTarget: {fileID: 0}
+  _selectable: {fileID: 0}
+  _enableHover: 1
+  _hoverScale: 1.05
+  _hoverDuration: 0.12
+  _hoverEase: 5
+  _enablePress: 1
+  _pressScale: 0.9
+  _pressDuration: 0.07
+  _pressEase: 5
+  _tintOnPress: 0
+  _pressTint: {r: 0.85, g: 0.85, b: 0.85, a: 1}
+  _releaseDuration: 0.16
+  _releaseEase: 23
+  _punchOnClick: 1
+  _punchAmplitude: 0.12
+  _punchDuration: 0.24
+  _clickSfxKey: 
+  _hoverSfxKey: 
+  _onJuiceClick:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1 &7773412133929703730

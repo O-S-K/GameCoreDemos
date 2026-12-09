@@ -84,7 +84,7 @@ namespace GameCore.Demo.MatchPuzzle
                     .Install(new PoolingModuleInstaller(_poolCatalog))
                     .Install(new StorageModuleInstaller(encryptionPassphrase: GameCoreSecurityConfigSO.ResolveActiveBundleKey()))
                     .Install(new SceneModuleInstaller(useAddressables: false))
-                    .Install(new UIModuleInstaller(uiCatalog, UIRootConfig.PortraitOverlay, new CanvasGroupFadeTransition(0.12f)))
+                    .Install(new UIModuleInstaller(uiCatalog, UIRootConfig.PortraitOverlay, GameCoreRoot.ResolveTransition(new CanvasGroupFadeTransition(0.12f))))
                     .Install(new AudioModuleInstaller(audioLib));
             }
 

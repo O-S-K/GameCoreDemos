@@ -57,6 +57,14 @@
         "com.unity.addressables": "2.0.0"
       }
     },
+    "com.gamecore.uianimation": {
+      "version": "file:G:/Work/Projects/GameCoreUIAnimation",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.gamecore.framework": "1.0.0"
+      }
+    },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
       "depth": 0,
