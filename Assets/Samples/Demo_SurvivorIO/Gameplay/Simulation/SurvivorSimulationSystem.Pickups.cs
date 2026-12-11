@@ -255,7 +255,8 @@ namespace GameCore.Demo.SurvivorIO
                     choices,
                     OnUpgradeChosen,
                     onReroll: HandleUpgradeReroll,
-                    state: _state);
+                    state: _state,
+                    onCancelledWithoutChoice: () => _pause.Release(PauseReasonLevelUp));
 
                 _ui.EnqueueAsync<SurvivorUpgradePopupView>(model, priority: 100).Forget();
             }

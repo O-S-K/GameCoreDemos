@@ -213,18 +213,27 @@ namespace GameCore.Demo.SurvivorIO
         public void OpenPauseTalentShop()
         {
             if (_isRunEnded) return;
-            if (_ui.IsOpen<SurvivorPauseTalentPopupView>()) return;
-            if (_ui.IsOpen<SurvivorUpgradePopupView>() || _ui.IsOpen<SurvivorGameOverPopupView>()) return;
+            if (_pause.HasLock(PauseReasonPauseMenu) || _pause.HasLock(PauseReasonLevelUp) || _pause.HasLock(PauseReasonGameOver)) return;
+            if (_ui.IsOpen<SurvivorPauseTalentPopupView>() || _ui.IsOpen<SurvivorUpgradePopupView>() || _ui.IsOpen<SurvivorGameOverPopupView>()) return;
+            if (_ui.PendingPopupCount > 0) return;
 
             _pause.Acquire(PauseReasonPauseMenu);
             _audio.Play("sfx_ui_click");
-            _ui.Open<SurvivorPauseTalentPopupView>(new SurvivorPauseTalentModel(
-                onResume: ClosePauseTalentShop,
-                onRestart: () =>
+            _ui.Open<SurvivorPauseTalentPopupView>(
+                new SurvivorPauseTalentModel(
+                    onResume: ClosePauseTalentShop,
+                    onRestart: () =>
+                    {
+                        ClosePauseTalentShop();
+                        RestartRun();
+                    },
+                    onClosedUnexpectedly: () => _pause.ReleaseAllForReason(PauseReasonPauseMenu)),
+                new UIOpenOptions
                 {
-                    ClosePauseTalentShop();
-                    RestartRun();
-                }));
+                    HidePreviousOnSameLayer = false,
+                    PushToHistory = false,
+                    BlockInputDuringTransition = true
+                });
         }
 
         public void ClosePauseTalentShop()
@@ -290,7 +299,13 @@ namespace GameCore.Demo.SurvivorIO
                 {
                     _ui.GoBackAsync().Forget();
                 }
-                else if (!_isRunEnded && !_ui.IsOpen<SurvivorUpgradePopupView>() && !_ui.IsOpen<SurvivorGameOverPopupView>())
+                else if (!_isRunEnded &&
+                         !_pause.HasLock(PauseReasonLevelUp) &&
+                         !_pause.HasLock(PauseReasonPauseMenu) &&
+                         !_pause.HasLock(PauseReasonGameOver) &&
+                         _ui.PendingPopupCount == 0 &&
+                         !_ui.IsOpen<SurvivorUpgradePopupView>() &&
+                         !_ui.IsOpen<SurvivorGameOverPopupView>())
                 {
                     OpenPauseTalentShop();
                 }
