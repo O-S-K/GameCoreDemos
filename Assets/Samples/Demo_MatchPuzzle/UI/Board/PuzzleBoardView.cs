@@ -156,8 +156,9 @@ namespace GameCore.Demo.MatchPuzzle
             UpdateManagerHub.Unregister(this);
         }
 
-        private void OnDestroy()
+        protected override void OnDestroy()
         {
+            base.OnDestroy();
             UpdateManagerHub.Unregister(this);
         }
 
