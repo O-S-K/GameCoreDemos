@@ -208,6 +208,15 @@ namespace GameCore.Demo.MatchPuzzle
 
         private void EnsureComboFxLayer()
         {
+            // Isolate BoardFrame on its own Sub-Canvas (keeping GraphicRaycaster for clicks/swipes)
+            // so board shakes and gem pop/drop animations NEVER rebuild TopHudCard, BottomDock, or SandboxControlBar!
+            if (_boardFrame != null)
+            {
+                IsolateDynamicContainer(_boardFrame);
+                if (_boardFrame.GetComponent<GraphicRaycaster>() == null)
+                    _boardFrame.gameObject.AddComponent<GraphicRaycaster>();
+            }
+
             if (_floatingBannerRoot != null)
                 IsolateDynamicContainer(_floatingBannerRoot);
 
@@ -220,7 +229,7 @@ namespace GameCore.Demo.MatchPuzzle
             if (_floatingBannerRoot != null)
                 _comboFxRoot.SetSiblingIndex(_floatingBannerRoot.GetSiblingIndex());
 
-            // Isolate all 320+ FX quads onto a dedicated nested Sub-Canvas (0 Board/HUD Canvas rebuilds!)
+            // Isolate the 1-Graphic ComboFxMesh onto its own nested Sub-Canvas (0 Board/HUD Canvas rebuilds!)
             IsolateDynamicContainer(_comboFxRoot);
             _comboFx = new PuzzleComboFxSystem(_comboFxRoot);
         }
@@ -467,67 +476,79 @@ namespace GameCore.Demo.MatchPuzzle
 
                         if (cell.IsEmpty)
                         {
-                            gemImg.color = Color.clear;
-                            gemImg.sprite = null;
-                            if (glyph != null) glyph.text = string.Empty;
+                            gemImg.enabled = false;
+                            if (glyph != null && glyph.enabled) glyph.enabled = false;
                         }
                         else if (cell.Special == SpecialTileType.Rainbow)
                         {
+                            gemImg.enabled = true;
                             gemImg.sprite = (_gemSprites != null && _gemSprites.Length > 4 && _gemSprites[4] != null) ? _gemSprites[4] : _panelSprite;
                             gemImg.color = Color.white;
-                            if (glyph != null) glyph.text = string.Empty;
+                            if (glyph != null && glyph.enabled) glyph.enabled = false;
                         }
                         else
                         {
+                            gemImg.enabled = true;
                             int colorIdx = Mathf.Clamp(cell.Color, 0, FallbackGemColors.Length - 1);
                             Sprite spr = (_gemSprites != null && colorIdx < _gemSprites.Length) ? _gemSprites[colorIdx] : null;
                             gemImg.sprite = spr;
                             gemImg.color = spr != null ? Color.white : FallbackGemColors[colorIdx];
                             if (glyph != null)
-                                glyph.text = spr != null ? string.Empty : FallbackGemGlyphs[colorIdx];
+                            {
+                                bool showGlyph = spr == null;
+                                if (glyph.enabled != showGlyph) glyph.enabled = showGlyph;
+                                if (showGlyph) glyph.text = FallbackGemGlyphs[colorIdx];
+                            }
                         }
                     }
 
-                    // Special overlay & badge
+                    // Special overlay & badge (disable when None to cull 128 empty UI Graphics!)
                     var spOverlay = _specialOverlays[idx];
                     var spLabel = _specialLabels[idx];
                     if (spOverlay != null && spLabel != null)
                     {
-                        spOverlay.rectTransform.localEulerAngles = Vector3.zero;
-                        switch (cell.Special)
+                        bool hasSpecial = cell.Special != SpecialTileType.None;
+                        if (spOverlay.enabled != hasSpecial) spOverlay.enabled = hasSpecial;
+                        if (spLabel.enabled != hasSpecial) spLabel.enabled = hasSpecial;
+
+                        if (hasSpecial)
                         {
-                            case SpecialTileType.StripedH:
-                                spOverlay.color = new Color(1f, 1f, 1f, 0.34f);
-                                spLabel.text = "===";
-                                spLabel.color = Color.white;
-                                break;
-                            case SpecialTileType.StripedV:
-                                spOverlay.color = new Color(1f, 1f, 1f, 0.34f);
-                                spLabel.text = "|||";
-                                spLabel.color = Color.white;
-                                break;
-                            case SpecialTileType.Bomb:
-                                spOverlay.color = new Color(1f, 0.85f, 0.22f, 0.42f);
-                                spLabel.text = "[B]";
-                                spLabel.color = new Color(1f, 0.95f, 0.45f);
-                                break;
-                            case SpecialTileType.Rainbow:
-                                spOverlay.color = new Color(1f, 1f, 1f, 0.55f);
-                                spLabel.text = "★5★";
-                                spLabel.color = Color.white;
-                                break;
-                            default:
-                                spOverlay.color = Color.clear;
-                                spLabel.text = string.Empty;
-                                break;
+                            spOverlay.rectTransform.localEulerAngles = Vector3.zero;
+                            switch (cell.Special)
+                            {
+                                case SpecialTileType.StripedH:
+                                    spOverlay.color = new Color(1f, 1f, 1f, 0.34f);
+                                    spLabel.text = "===";
+                                    spLabel.color = Color.white;
+                                    break;
+                                case SpecialTileType.StripedV:
+                                    spOverlay.color = new Color(1f, 1f, 1f, 0.34f);
+                                    spLabel.text = "|||";
+                                    spLabel.color = Color.white;
+                                    break;
+                                case SpecialTileType.Bomb:
+                                    spOverlay.color = new Color(1f, 0.85f, 0.22f, 0.42f);
+                                    spLabel.text = "[B]";
+                                    spLabel.color = new Color(1f, 0.95f, 0.45f);
+                                    break;
+                                case SpecialTileType.Rainbow:
+                                    spOverlay.color = new Color(1f, 1f, 1f, 0.55f);
+                                    spLabel.text = "★5★";
+                                    spLabel.color = Color.white;
+                                    break;
+                            }
                         }
                     }
 
-                    // Ice Blocker layer (HP 2 thick frosted -> HP 1 cracked translucent -> HP 0 clear)
+                    // Ice Blocker layer (disable when IceHp == 0 to cull 128 empty UI Graphics!)
                     var iceOverlay = _iceOverlays[idx];
                     var iceLabel = _iceLabels[idx];
                     if (iceOverlay != null)
                     {
+                        bool hasIce = cell.IceHp > 0;
+                        if (iceOverlay.enabled != hasIce) iceOverlay.enabled = hasIce;
+                        if (iceLabel != null && iceLabel.enabled != hasIce) iceLabel.enabled = hasIce;
+
                         if (cell.IceHp >= 2)
                         {
                             iceOverlay.sprite = _iceSprite;
@@ -540,25 +561,20 @@ namespace GameCore.Demo.MatchPuzzle
                             iceOverlay.color = new Color(0.62f, 0.88f, 1f, 0.44f);
                             if (iceLabel != null) iceLabel.text = "ICE 1";
                         }
-                        else
-                        {
-                            iceOverlay.color = Color.clear;
-                            if (iceLabel != null) iceLabel.text = string.Empty;
-                        }
                     }
 
-                    // Select / Hint highlight
+                    // Select / Hint highlight (disable when idle to cull 64 empty UI Graphics!)
                     var hl = _selectHighlights[idx];
                     if (hl != null)
                     {
                         bool isSelected = idx == _selectedIdx;
                         bool isHinted = _hintActive && (idx == _hintIdx1 || idx == _hintIdx2);
+                        bool showHl = isSelected || isHinted;
+                        if (hl.enabled != showHl) hl.enabled = showHl;
                         if (isSelected)
                             hl.color = new Color(1f, 0.96f, 0.55f, 0.85f);
                         else if (isHinted)
                             hl.color = new Color(1f, 0.88f, 0.25f, 0.65f);
-                        else
-                            hl.color = Color.clear;
                     }
                 }
             }
