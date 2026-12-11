@@ -39,16 +39,25 @@ namespace GameCore.Demo.SurvivorIO
         private readonly IConfigRepository<string, UpgradeConfig> _upgrades;
         private readonly SurvivorPauseCoordinator _pause;
 
-        private readonly List<SurvivorEnemyVisual> _enemies = new(140);
-        private readonly List<SurvivorBulletVisual> _bullets = new(160);
-        private readonly List<SurvivorBulletVisual> _enemyOrbs = new(64);
-        private readonly List<SurvivorSawbladeVisual> _sawblades = new(8);
-        private readonly List<SurvivorXpGemVisual> _gems = new(190);
-        private readonly List<SurvivorPickupVisual> _pickups = new(24);
-        private readonly List<SurvivorTransientVfxVisual> _transientVfx = new(64);
+        /// <summary>
+        /// 10x Horde Stress Test multiplier (scales simultaneous enemies, spawn batch, projectile count, and damage by 10x).
+        /// </summary>
+        public int HordeMultiplier = 10;
+
+        private readonly List<SurvivorEnemyVisual> _enemies = new(1300);
+        private readonly List<SurvivorBulletVisual> _bullets = new(1650);
+        private readonly List<SurvivorBulletVisual> _enemyOrbs = new(128);
+        private readonly List<SurvivorSawbladeVisual> _sawblades = new(16);
+        private readonly List<SurvivorXpGemVisual> _gems = new(520);
+        private readonly List<SurvivorPickupVisual> _pickups = new(32);
+        private readonly List<SurvivorTransientVfxVisual> _transientVfx = new(128);
         private readonly SpatialHashGrid2D _grid = new();
         private readonly HashSet<uint> _chainVisited = new();
         private readonly List<GameObject> _runtimeFallbacks = new(8);
+
+        private int _vfxSpawnedThisFrame;
+        private int _dmgEventsThisFrame;
+        private float _gemSfxCooldown;
 
         private Transform _player;
         private Camera _topDownCam;
@@ -111,6 +120,9 @@ namespace GameCore.Demo.SurvivorIO
         public Transform PlayerTransform => _player;
         public Camera TopDownCamera => _topDownCam;
         public SurvivorPauseCoordinator Pause => _pause;
+        public int ActiveEnemyCount => _enemies.Count;
+        public int ActiveBulletCount => _bullets.Count;
+        public int ActiveGemCount => _gems.Count;
         public event Action<float> OnAfterCameraLateTick;
 
         public SurvivorSimulationSystem(
@@ -181,26 +193,27 @@ namespace GameCore.Demo.SurvivorIO
             _pool.RegisterSceneBoundGroup(GroupVfx);
             _pool.RegisterSceneBoundGroup(GroupTelegraphs);
 
+            int mult = Mathf.Max(1, HordeMultiplier);
             if (_enemyPrefab != null)
-                _pool.Prewarm(_enemyPrefab.gameObject, 32, GroupEnemies, maxSize: 130, PoolLimitMode.RecycleOldest);
+                _pool.Prewarm(_enemyPrefab.gameObject, Mathf.Min(240, 32 * mult), GroupEnemies, maxSize: 125 * mult + 10, PoolLimitMode.RecycleOldest);
             if (_bulletPrefab != null)
-                _pool.Prewarm(_bulletPrefab.gameObject, 36, GroupBullets, maxSize: 160, PoolLimitMode.RecycleOldest);
+                _pool.Prewarm(_bulletPrefab.gameObject, Mathf.Min(240, 36 * mult), GroupBullets, maxSize: 160 * mult, PoolLimitMode.RecycleOldest);
             if (_enemyOrbPrefab != null)
-                _pool.Prewarm(_enemyOrbPrefab.gameObject, 16, GroupEnemyOrbs, maxSize: 60, PoolLimitMode.RecycleOldest);
+                _pool.Prewarm(_enemyOrbPrefab.gameObject, 24, GroupEnemyOrbs, maxSize: 120, PoolLimitMode.RecycleOldest);
             if (_sawbladePrefab != null)
-                _pool.Prewarm(_sawbladePrefab.gameObject, 6, GroupSawblades, maxSize: 8, PoolLimitMode.Expand);
+                _pool.Prewarm(_sawbladePrefab.gameObject, 8, GroupSawblades, maxSize: 16, PoolLimitMode.Expand);
             if (_lightningBeamPrefab != null)
-                _pool.Prewarm(_lightningBeamPrefab.gameObject, 8, GroupVfx, maxSize: 28, PoolLimitMode.RecycleOldest);
+                _pool.Prewarm(_lightningBeamPrefab.gameObject, 16, GroupVfx, maxSize: 64, PoolLimitMode.RecycleOldest);
             if (_fireballPrefab != null)
-                _pool.Prewarm(_fireballPrefab.gameObject, 8, GroupBullets, maxSize: 24, PoolLimitMode.RecycleOldest);
+                _pool.Prewarm(_fireballPrefab.gameObject, 24, GroupBullets, maxSize: 24 * mult, PoolLimitMode.RecycleOldest);
             if (_bossTelegraphPrefab != null)
                 _pool.Prewarm(_bossTelegraphPrefab.gameObject, 2, GroupTelegraphs, maxSize: 4, PoolLimitMode.Expand);
             if (_gemPrefab != null)
-                _pool.Prewarm(_gemPrefab.gameObject, 48, GroupGems, maxSize: 180, PoolLimitMode.RecycleOldest);
+                _pool.Prewarm(_gemPrefab.gameObject, 120, GroupGems, maxSize: 500, PoolLimitMode.RecycleOldest);
             if (_pickupPrefab != null)
-                _pool.Prewarm(_pickupPrefab.gameObject, 6, GroupPickups, maxSize: 20, PoolLimitMode.RecycleOldest);
+                _pool.Prewarm(_pickupPrefab.gameObject, 8, GroupPickups, maxSize: 24, PoolLimitMode.RecycleOldest);
             if (_hitBurstVfxPrefab != null)
-                _pool.Prewarm(_hitBurstVfxPrefab, 20, GroupVfx, maxSize: 60, PoolLimitMode.RecycleOldest);
+                _pool.Prewarm(_hitBurstVfxPrefab, 32, GroupVfx, maxSize: 96, PoolLimitMode.RecycleOldest);
 
             SyncSawbladeCount();
         }
@@ -319,7 +332,10 @@ namespace GameCore.Demo.SurvivorIO
         {
             if (_player == null || _isRunEnded) return;
 
+            _vfxSpawnedThisFrame = 0;
+            _dmgEventsThisFrame = 0;
             float dt = Mathf.Min(rawDt, 0.05f);
+            if (_gemSfxCooldown > 0f) _gemSfxCooldown -= dt;
             _state.ElapsedSeconds.Value += dt;
             _damageInvulnTimer = Mathf.Max(0f, _damageInvulnTimer - dt);
             _trauma = Mathf.Max(0f, _trauma - 2.2f * dt);
@@ -473,8 +489,9 @@ namespace GameCore.Demo.SurvivorIO
         // ===========================
         private void SpawnHitBurstVfx(Vector3 pos)
         {
-            if (_hitBurstVfxPrefab == null) return;
-            var fx = _pool.Spawn(_hitBurstVfxPrefab, pos, Quaternion.identity, null, GroupVfx, 60, PoolLimitMode.RecycleOldest);
+            if (_hitBurstVfxPrefab == null || _vfxSpawnedThisFrame >= 16) return;
+            _vfxSpawnedThisFrame++;
+            var fx = _pool.Spawn(_hitBurstVfxPrefab, pos, Quaternion.identity, null, GroupVfx, 96, PoolLimitMode.RecycleOldest);
             if (fx != null) _pool.DespawnAfter(fx, 0.25f);
         }
 

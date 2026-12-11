@@ -30,6 +30,7 @@ namespace GameCore.Demo.SurvivorIO
         public Vector3 KnockbackVel;
         public Color BaseColor = Color.red;
         public uint GenerationId;
+        public int SimIndex = -1;
         public SurvivorBossTelegraphVisual ActiveTelegraph;
 
         private Renderer _renderer;
@@ -63,6 +64,7 @@ namespace GameCore.Demo.SurvivorIO
         public void OnDespawned()
         {
             Hp = 0;
+            SimIndex = -1;
             ActiveTelegraph = null;
             KnockbackVel = Vector3.zero;
         }

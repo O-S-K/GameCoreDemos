@@ -18,6 +18,7 @@ namespace GameCore.Demo.SurvivorIO
         public float BlastRadius;
         public bool IsEnemyOrb;
         public uint LastHitGeneration;
+        public int SimIndex = -1;
 
         public void OnSpawned()
         {
@@ -33,6 +34,7 @@ namespace GameCore.Demo.SurvivorIO
         {
             Velocity = Vector3.zero;
             Life = 0f;
+            SimIndex = -1;
         }
     }
 }

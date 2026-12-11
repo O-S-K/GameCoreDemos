@@ -15,10 +15,10 @@ namespace GameCore.Demo.SurvivorIO
             if (_gemPrefab == null) return;
 
             // Gem Merging to protect XP before RecycleOldest cap
-            if (_gems.Count >= 155)
+            if (_gems.Count >= 420)
                 MergeDistantSmallGems();
 
-            var gem = _pool.Spawn(_gemPrefab, new Vector3(pos.x, 0.45f, pos.z), Quaternion.Euler(45f, 45f, 0f), null, GroupGems, 180, PoolLimitMode.RecycleOldest);
+            var gem = _pool.Spawn(_gemPrefab, new Vector3(pos.x, 0.45f, pos.z), Quaternion.Euler(45f, 45f, 0f), null, GroupGems, 500, PoolLimitMode.RecycleOldest);
             if (gem == null) return;
 
             gem.Value = xpValue;
@@ -68,7 +68,7 @@ namespace GameCore.Demo.SurvivorIO
 
             if (mergedCount > 0 && mergedXp > 0)
             {
-                var big = _pool.Spawn(_gemPrefab, mergePos, Quaternion.Euler(45f, 45f, 0f), null, GroupGems, 180, PoolLimitMode.RecycleOldest);
+                var big = _pool.Spawn(_gemPrefab, mergePos, Quaternion.Euler(45f, 45f, 0f), null, GroupGems, 500, PoolLimitMode.RecycleOldest);
                 if (big != null)
                 {
                     big.Value = mergedXp;

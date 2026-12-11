@@ -19,31 +19,34 @@ namespace GameCore.Demo.SurvivorIO
             var nearest = FindNearestEnemy(_player.position, range);
             if (nearest == null) return;
 
-            _kunaiTimer = 1f / Mathf.Max(0.4f, _state.FireRate);
+            _kunaiTimer = (1f / Mathf.Max(0.4f, _state.FireRate)) * (HordeMultiplier > 1 ? 0.45f : 1f);
             Vector3 baseDir = nearest.transform.position - _player.position;
             baseDir.y = 0f;
             if (baseDir.sqrMagnitude < 0.001f) baseDir = Vector3.forward;
             baseDir.Normalize();
 
-            int count = _state.ProjectileCount;
+            int mult = Mathf.Max(1, HordeMultiplier);
+            int count = _state.ProjectileCount * mult;
             int pierce = kunaiLv >= 6 ? 2 : (kunaiLv >= 4 ? 1 : 0);
-            float spreadAngle = kunaiLv >= 6 ? 7f : 11f;
-            float startAngle = -spreadAngle * (count - 1) * 0.5f;
+            float spreadAngle = count >= 12 ? (360f / count) : (kunaiLv >= 6 ? 7f : 11f);
+            float startAngle = count >= 12 ? 0f : -spreadAngle * (count - 1) * 0.5f;
+            int bulletPoolMax = 160 * mult;
+            int baseBulletDmg = _state.BulletDamage * mult;
 
             for (int i = 0; i < count; i++)
             {
                 Vector3 dir = Quaternion.Euler(0f, startAngle + i * spreadAngle, 0f) * baseDir;
-                var b = _pool.Spawn(_bulletPrefab, _player.position + Vector3.up * 0.55f, Quaternion.LookRotation(dir), null, GroupBullets, 160, PoolLimitMode.RecycleOldest);
+                var b = _pool.Spawn(_bulletPrefab, _player.position + Vector3.up * 0.55f, Quaternion.LookRotation(dir), null, GroupBullets, bulletPoolMax, PoolLimitMode.RecycleOldest);
                 if (b == null) continue;
                 b.Velocity = dir * (kunaiLv >= 6 ? 30f : 24f);
                 b.Life = 1.4f;
                 bool crit = UnityEngine.Random.value < (kunaiLv >= 6 ? 0.24f : 0.10f);
                 b.IsCrit = crit;
-                b.Damage = Mathf.RoundToInt(_state.BulletDamage * (crit ? 1.75f : 1f));
+                b.Damage = Mathf.RoundToInt(baseBulletDmg * (crit ? 1.75f : 1f));
                 b.PierceLeft = pierce;
                 b.IsFireball = false;
                 b.IsEnemyOrb = false;
-                if (!_bullets.Contains(b)) _bullets.Add(b);
+                TrackBulletFast(b);
             }
 
             _audio.Play("sfx_surv_kunai");
@@ -82,7 +85,7 @@ namespace GameCore.Demo.SurvivorIO
             int lv = _state.GetWeaponLevel(UpgradeConfigRepository.WeaponSawblades);
             float radius = lv >= 6 ? 4.2f : 2.5f + lv * 0.28f;
             float degPerSec = lv >= 6 ? 410f : 195f + lv * 32f;
-            int dmg = Mathf.RoundToInt((18 + lv * 7) * _state.GlobalDamageMultiplier);
+            int dmg = Mathf.RoundToInt((18 + lv * 7) * _state.GlobalDamageMultiplier * Mathf.Max(1, HordeMultiplier));
 
             _sawOrbitAngleDeg = (_sawOrbitAngleDeg + degPerSec * dt) % 360f;
             Vector3 center = _player.position;
@@ -156,9 +159,10 @@ namespace GameCore.Demo.SurvivorIO
             float cd = lv >= 6 ? 1.05f : Mathf.Max(1.4f, 2.75f - (lv - 1) * 0.28f);
             _lightningTimer = cd;
 
-            int strikes = lv >= 6 ? 4 : (lv >= 4 ? 3 : (lv >= 2 ? 2 : 1));
+            int mult = Mathf.Max(1, HordeMultiplier);
+            int strikes = (lv >= 6 ? 4 : (lv >= 4 ? 3 : (lv >= 2 ? 2 : 1))) * (mult > 1 ? 4 : 1);
             int chains = lv >= 6 ? 4 : (lv >= 3 ? 3 : 2);
-            int baseDmg = Mathf.RoundToInt((42 + lv * 16) * _state.GlobalDamageMultiplier);
+            int baseDmg = Mathf.RoundToInt((42 + lv * 16) * _state.GlobalDamageMultiplier * mult);
 
             bool anyHit = false;
             _chainVisited.Clear();
@@ -248,16 +252,17 @@ namespace GameCore.Demo.SurvivorIO
             if (baseDir.sqrMagnitude < 0.001f) baseDir = Vector3.forward;
             baseDir.Normalize();
 
-            int count = lv >= 6 ? 3 : (lv >= 5 ? 3 : (lv >= 3 ? 2 : 1));
+            int mult = Mathf.Max(1, HordeMultiplier);
+            int count = (lv >= 6 ? 3 : (lv >= 5 ? 3 : (lv >= 3 ? 2 : 1))) * mult;
             float blastRadius = lv >= 6 ? 4.8f : 2.6f + lv * 0.35f;
-            int dmg = Mathf.RoundToInt((46 + lv * 18) * _state.GlobalDamageMultiplier);
-            float spread = 18f;
-            float start = -spread * (count - 1) * 0.5f;
+            int dmg = Mathf.RoundToInt((46 + lv * 18) * _state.GlobalDamageMultiplier * mult);
+            float spread = count >= 8 ? (360f / count) : 18f;
+            float start = count >= 8 ? 0f : -spread * (count - 1) * 0.5f;
 
             for (int i = 0; i < count; i++)
             {
                 Vector3 dir = Quaternion.Euler(0f, start + i * spread, 0f) * baseDir;
-                var fb = _pool.Spawn(_fireballPrefab, _player.position + Vector3.up * 0.7f, Quaternion.LookRotation(dir), null, GroupBullets, 24, PoolLimitMode.RecycleOldest);
+                var fb = _pool.Spawn(_fireballPrefab, _player.position + Vector3.up * 0.7f, Quaternion.LookRotation(dir), null, GroupBullets, 24 * mult, PoolLimitMode.RecycleOldest);
                 if (fb == null) continue;
                 fb.Velocity = dir * 13.5f;
                 fb.Life = 1.15f;
@@ -267,7 +272,7 @@ namespace GameCore.Demo.SurvivorIO
                 fb.IsFireball = true;
                 fb.BlastRadius = blastRadius;
                 fb.IsEnemyOrb = false;
-                if (!_bullets.Contains(fb)) _bullets.Add(fb);
+                TrackBulletFast(fb);
             }
         }
 
@@ -321,12 +326,36 @@ namespace GameCore.Demo.SurvivorIO
         // ===========================
         // PROJECTILES (Player Kunai + Fireball)
         // ===========================
+        private void TrackBulletFast(SurvivorBulletVisual b)
+        {
+            if (b.SimIndex < 0 || b.SimIndex >= _bullets.Count || _bullets[b.SimIndex] != b)
+            {
+                b.SimIndex = _bullets.Count;
+                _bullets.Add(b);
+            }
+        }
+
+        private void RemoveBulletSwapBack(int index)
+        {
+            int last = _bullets.Count - 1;
+            if (index < 0 || index > last) return;
+            var removed = _bullets[index];
+            if (removed != null) removed.SimIndex = -1;
+            if (index != last)
+            {
+                var moved = _bullets[last];
+                _bullets[index] = moved;
+                if (moved != null) moved.SimIndex = index;
+            }
+            _bullets.RemoveAt(last);
+        }
+
         private void UpdateBullets(float dt)
         {
             for (int i = _bullets.Count - 1; i >= 0; i--)
             {
                 var b = _bullets[i];
-                if (b == null || !b.gameObject.activeInHierarchy) { _bullets.RemoveAt(i); continue; }
+                if (b == null || !b.gameObject.activeInHierarchy) { RemoveBulletSwapBack(i); continue; }
 
                 b.Life -= dt;
                 b.transform.position += b.Velocity * dt;
@@ -334,7 +363,7 @@ namespace GameCore.Demo.SurvivorIO
                 if (b.Life <= 0f)
                 {
                     if (b.IsFireball) DetonateFireball(b.transform.position, b.BlastRadius, b.Damage);
-                    _bullets.RemoveAt(i);
+                    RemoveBulletSwapBack(i);
                     _pool.Despawn(b);
                     continue;
                 }
@@ -387,7 +416,7 @@ namespace GameCore.Demo.SurvivorIO
 
                 if (consumed)
                 {
-                    _bullets.RemoveAt(i);
+                    RemoveBulletSwapBack(i);
                     _pool.Despawn(b);
                 }
             }

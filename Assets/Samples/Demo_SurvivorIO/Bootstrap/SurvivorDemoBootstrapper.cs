@@ -92,6 +92,12 @@ namespace GameCore.Demo.SurvivorIO
                 ct);
             state.ApplyMetaTalents();
 
+            // Uncap FPS for 10x Horde performance stress benchmarking (VSync OFF, TargetFrameRate = -1)
+            if (Core.TryGet<IPerformanceService>(out var perf))
+                perf.SetAdaptiveGuardEnabled(false);
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+
             sim.SetupRuntimeScene(ResolveOrBuildRuntimeScene());
 
             Core.Audio.PlayMusic("bgm_survivor_action", crossFadeSeconds: 0.6f, volume: 0.45f);

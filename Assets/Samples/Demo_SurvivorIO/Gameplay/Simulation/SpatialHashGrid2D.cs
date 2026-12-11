@@ -11,7 +11,7 @@ namespace GameCore.Demo.SurvivorIO
         private const float CellSize = 2.5f;
         private const int GridDim = 48; // 48 * 2.5 = 120m
         private const int TotalCells = GridDim * GridDim;
-        private const int MaxEntries = 256;
+        private const int MaxEntries = 2048;
 
         private readonly int[] _cellHead = new int[TotalCells];
         private readonly int[] _nextEntry = new int[MaxEntries];
