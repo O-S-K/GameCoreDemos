@@ -98,6 +98,14 @@ namespace GameCore.Demo.MatchPuzzle
         private PuzzleComboFxSystem _comboFx;
         private CancellationTokenSource _shakeCts;
 
+        private Button _endlessBtn;
+        private Image _endlessBtnImg;
+        private Text _endlessBtnText;
+        private Button _autoPlayBtn;
+        private Image _autoPlayBtnImg;
+        private Text _autoPlayBtnText;
+        private Button _novaBtn;
+
         public PuzzleComboFxSystem ComboFx => _comboFx;
 
         public event Action<int, int> OnTileClicked;
@@ -110,6 +118,8 @@ namespace GameCore.Demo.MatchPuzzle
         public event Action OnShuffleClicked;
         public event Action OnExtraMovesClicked;
         public event Action OnSupernovaHotkeyPressed;
+        public event Action OnEndlessModeToggled;
+        public event Action OnAutoPlayToggled;
 
         public void InjectRuntimeDependencies(IPrefabPoolService pool, GameObject burstVfxPrefab, GameObject floatingBannerPrefab)
         {
@@ -151,6 +161,49 @@ namespace GameCore.Demo.MatchPuzzle
 
             ConfigureBoardGrid(_activeSize);
             EnsureComboFxLayer();
+            EnsureSandboxControlBar();
+        }
+
+        private void EnsureSandboxControlBar()
+        {
+            if (_endlessBtn != null) return;
+
+            var font = PuzzleUiHelper.LoadFont();
+            var barGo = new GameObject("SandboxControlBar");
+            barGo.transform.SetParent(transform, false);
+            var barRt = PuzzleUiHelper.EnsureRectTransform(barGo);
+            barRt.anchoredPosition = new Vector2(0f, 504f);
+            barRt.sizeDelta = new Vector2(944f, 60f);
+
+            _endlessBtn = PuzzleUiHelper.CreateStyledButton(
+                barGo.transform, "FreeModeBtn", font, "FREE MODE: OFF [E]", 19,
+                new Vector2(-318f, 0f), new Vector2(300f, 56f),
+                new Color(0.22f, 0.28f, 0.42f, 0.96f), _panelSprite, out _endlessBtnText);
+            _endlessBtnImg = _endlessBtn.GetComponent<Image>();
+            _endlessBtn.onClick.AddListener(() => OnEndlessModeToggled?.Invoke());
+
+            _autoPlayBtn = PuzzleUiHelper.CreateStyledButton(
+                barGo.transform, "AutoPlayBtn", font, "AUTO PLAY: OFF [A]", 19,
+                new Vector2(0f, 0f), new Vector2(300f, 56f),
+                new Color(0.20f, 0.30f, 0.44f, 0.96f), _panelSprite, out _autoPlayBtnText);
+            _autoPlayBtnImg = _autoPlayBtn.GetComponent<Image>();
+            _autoPlayBtn.onClick.AddListener(() => OnAutoPlayToggled?.Invoke());
+
+            _novaBtn = PuzzleUiHelper.CreateStyledButton(
+                barGo.transform, "NovaBlastBtn", font, "NOVA BLAST [SPACE]", 19,
+                new Vector2(318f, 0f), new Vector2(300f, 56f),
+                new Color(0.86f, 0.30f, 0.14f, 0.98f), _panelSprite, out _);
+            _novaBtn.onClick.AddListener(() => OnSupernovaHotkeyPressed?.Invoke());
+        }
+
+        public void RenderSandboxControls(bool endlessMode, bool autoPlay)
+        {
+            EnsureSandboxControlBar();
+            if (_endlessBtnText != null) _endlessBtnText.text = endlessMode ? "FREE MODE: ON [E]" : "FREE MODE: OFF [E]";
+            if (_endlessBtnImg != null) _endlessBtnImg.color = endlessMode ? new Color(0.92f, 0.54f, 0.10f, 1f) : new Color(0.22f, 0.28f, 0.42f, 0.96f);
+
+            if (_autoPlayBtnText != null) _autoPlayBtnText.text = autoPlay ? "AUTO PLAY: ON [A]" : "AUTO PLAY: OFF [A]";
+            if (_autoPlayBtnImg != null) _autoPlayBtnImg.color = autoPlay ? new Color(0.14f, 0.72f, 0.46f, 1f) : new Color(0.20f, 0.30f, 0.44f, 0.96f);
         }
 
         private void EnsureComboFxLayer()
@@ -202,6 +255,10 @@ namespace GameCore.Demo.MatchPuzzle
 
             if (Input.GetKeyDown(KeyCode.Space))
                 OnSupernovaHotkeyPressed?.Invoke();
+            if (Input.GetKeyDown(KeyCode.E))
+                OnEndlessModeToggled?.Invoke();
+            if (Input.GetKeyDown(KeyCode.A))
+                OnAutoPlayToggled?.Invoke();
 
             float t = Time.unscaledTime;
 
@@ -283,24 +340,31 @@ namespace GameCore.Demo.MatchPuzzle
 
         public void RenderHud(
             int level, string chapter, int score, int target, int star2, int star3,
-            int moves, int iceRemaining, int iceTotal, int coins)
+            int moves, int iceRemaining, int iceTotal, int coins, bool endlessMode = false)
         {
-            if (_levelText != null) _levelText.text = $"LEVEL {level}";
+            if (_levelText != null) _levelText.text = endlessMode ? "FREE MODE" : $"LEVEL {level}";
             if (_chapterText != null) _chapterText.text = chapter.ToUpperInvariant();
-            if (_scoreText != null) _scoreText.text = $"SCORE  {score:N0} / {target:N0}";
+            if (_scoreText != null) _scoreText.text = endlessMode ? $"SCORE  {score:N0}  (ENDLESS)" : $"SCORE  {score:N0} / {target:N0}";
             if (_coinsText != null) _coinsText.text = $"COINS  {coins:N0}";
 
             if (_movesText != null)
             {
-                _movesText.text = $"{moves}";
-                _lowMovesWarning = moves > 0 && moves <= 3;
-                _movesText.color = _lowMovesWarning ? new Color(1f, 0.36f, 0.28f) : Color.white;
+                _movesText.text = endlessMode ? "∞" : $"{moves}";
+                _lowMovesWarning = !endlessMode && moves > 0 && moves <= 3;
+                _movesText.color = endlessMode
+                    ? new Color(1f, 0.86f, 0.25f)
+                    : (_lowMovesWarning ? new Color(1f, 0.36f, 0.28f) : Color.white);
                 if (!_lowMovesWarning) _movesText.rectTransform.localScale = Vector3.one;
             }
 
             if (_iceObjectiveText != null)
             {
-                if (iceTotal <= 0)
+                if (endlessMode)
+                {
+                    _iceObjectiveText.text = "FREE SANDBOX: INFINITE COMBOS!";
+                    _iceObjectiveText.color = new Color(1f, 0.78f, 0.28f);
+                }
+                else if (iceTotal <= 0)
                 {
                     _iceObjectiveText.text = "GOAL: TARGET SCORE";
                     _iceObjectiveText.color = new Color(0.80f, 0.90f, 1f);

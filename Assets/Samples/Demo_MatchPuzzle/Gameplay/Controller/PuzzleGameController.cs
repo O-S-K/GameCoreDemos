@@ -30,6 +30,7 @@ namespace GameCore.Demo.MatchPuzzle
         private readonly SubscriptionBag _subs = new();
 
         private CancellationTokenSource _levelCts;
+        private int _autoMoveCounter;
 
         public event Action OnBoardVisualRefreshRequested;
 
@@ -82,6 +83,7 @@ namespace GameCore.Demo.MatchPuzzle
             var token = _levelCts.Token;
 
             _state.ActiveConfig = cfg;
+            _state.EndlessMode.Value = false;
             _state.CurrentLevel.Value = cfg.Id;
             _state.ChapterName.Value = string.IsNullOrEmpty(cfg.ChapterName) ? "Custom XML" : cfg.ChapterName;
             _state.Score.Value = 0;
@@ -386,8 +388,93 @@ namespace GameCore.Demo.MatchPuzzle
         }
 
         /// <summary>
+        /// Toggles Free / Endless Sandbox Mode (no level limit, infinite moves, no Win/Lose popups, 8x8 high-combo 5-color board).
+        /// </summary>
+        public void ToggleEndlessMode()
+        {
+            PlayUiClick();
+            if (_state.EndlessMode.Value)
+            {
+                _state.EndlessMode.Value = false;
+                _state.AutoPlayActive.Value = false;
+                StartLevelAsync(_state.CurrentLevel.Value).Forget();
+                return;
+            }
+
+            StartEndlessModeAsync().Forget();
+        }
+
+        public async UniTask StartEndlessModeAsync(CancellationToken ct = default)
+        {
+            CancelLevelOperations();
+            _levelCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var token = _levelCts.Token;
+
+            _state.EndlessMode.Value = true;
+            _state.ChapterName.Value = "ENDLESS SANDBOX (8x8)";
+            _state.Score.Value = 0;
+            _state.TargetScore.Value = 999999;
+            _state.Star2Score.Value = 999999;
+            _state.Star3Score.Value = 999999;
+            _state.MovesLeft.Value = 999;
+            _state.Combo.Value = 0;
+            _state.HammerModeActive.Value = false;
+            _state.SelectedRow = -1;
+            _state.SelectedCol = -1;
+            _state.ClearHint();
+            _autoMoveCounter = 0;
+
+            // 8x8 board with 5 colors and 0 ice -> frequent cascades, specials, and explosive chains!
+            _board.GenerateBoard(8, 5, null);
+            _state.IceTotal.Value = 0;
+            _state.IceRemaining.Value = 0;
+            _state.StatusMessage.Value = "FREE MODE ON — Infinite moves! Press AUTO PLAY or SPACE for Supernova!";
+
+            NotifyBoardChanged();
+            await _fsm.ChangeStateAsync<PuzzleInputState>(token);
+        }
+
+        public void ToggleAutoPlay()
+        {
+            PlayUiClick();
+            bool next = !_state.AutoPlayActive.Value;
+            _state.AutoPlayActive.Value = next;
+            _state.HammerModeActive.Value = false;
+            _autoMoveCounter = 0;
+            _state.StatusMessage.Value = next
+                ? (_state.EndlessMode.Value ? "AUTO PLAY ON (FREE MODE) — Continuous Fire & Lightning Combos!" : "AUTO PLAY ON — AI matching best combos!")
+                : "AUTO PLAY OFF — Manual control.";
+        }
+
+        /// <summary>
+        /// Executes the highest-scoring valid swap automatically; in Endless Mode triggers a full-board Supernova every 6th move!
+        /// </summary>
+        public bool ExecuteAutoPlayMove()
+        {
+            if (_state.InputLocked || _fsm.IsTransitioning || _fsm.CurrentState is not PuzzleInputState)
+                return false;
+
+            _autoMoveCounter++;
+            if (_state.EndlessMode.Value && _autoMoveCounter % 6 == 0)
+                return TriggerSupernovaBlast();
+
+            if (_board.FindBestValidMove(out int r1, out int c1, out int r2, out int c2))
+            {
+                ClearHint();
+                _state.SelectedRow = -1;
+                _state.SelectedCol = -1;
+                _fsm.ChangeStateAsync<PuzzleResolveState, SwapRequestPayload>(
+                    new SwapRequestPayload(r1, c1, r2, c2), LevelToken).Forget();
+                return true;
+            }
+
+            _fsm.ChangeStateAsync<PuzzleDeadlockShuffleState>(LevelToken).Forget();
+            return true;
+        }
+
+        /// <summary>
         /// Triggers an instant Supernova Board Blast (full-board lightning + fireballs + plasma lasers + cascade).
-        /// Available during input state via Spacebar or QA testing.
+        /// Available during input state via Spacebar, NOVA BLAST button, or Auto-Play fever.
         /// </summary>
         public bool TriggerSupernovaBlast()
         {
@@ -494,28 +581,32 @@ namespace GameCore.Demo.MatchPuzzle
 
             OnComboEndedHandler?.Invoke();
 
-            // Always check Win BEFORE Out-of-Moves (handles last-move cascade win cleanly!)
-            if (_state.AreObjectivesMet())
+            // Free / Endless Mode: never end the run with Win or Out-of-Moves popups!
+            if (!_state.EndlessMode.Value)
             {
-                int movesBonus = _state.MovesLeft.Value * 150;
-                if (movesBonus > 0)
+                // Always check Win BEFORE Out-of-Moves (handles last-move cascade win cleanly!)
+                if (_state.AreObjectivesMet())
                 {
-                    _state.Score.Value += movesBonus;
-                    SpawnComboBannerHandler?.Invoke(_board.Size / 2, _board.Size / 2, $"MOVES BONUS +{movesBonus}!", new Color(0.4f, 1f, 0.55f));
+                    int movesBonus = _state.MovesLeft.Value * 150;
+                    if (movesBonus > 0)
+                    {
+                        _state.Score.Value += movesBonus;
+                        SpawnComboBannerHandler?.Invoke(_board.Size / 2, _board.Size / 2, $"MOVES BONUS +{movesBonus}!", new Color(0.4f, 1f, 0.55f));
+                    }
+
+                    int stars = Mathf.Max(1, _state.ComputeCurrentStars());
+                    int coins = SaveWinProgress(_state.CurrentLevel.Value, stars);
+                    _fsm.ChangeStateAsync<PuzzleEndState, LevelResultPayload>(
+                        new LevelResultPayload(true, stars, movesBonus, coins), ct).Forget();
+                    return;
                 }
 
-                int stars = Mathf.Max(1, _state.ComputeCurrentStars());
-                int coins = SaveWinProgress(_state.CurrentLevel.Value, stars);
-                _fsm.ChangeStateAsync<PuzzleEndState, LevelResultPayload>(
-                    new LevelResultPayload(true, stars, movesBonus, coins), ct).Forget();
-                return;
-            }
-
-            if (_state.MovesLeft.Value <= 0)
-            {
-                _fsm.ChangeStateAsync<PuzzleEndState, LevelResultPayload>(
-                    new LevelResultPayload(false, 0), ct).Forget();
-                return;
+                if (_state.MovesLeft.Value <= 0)
+                {
+                    _fsm.ChangeStateAsync<PuzzleEndState, LevelResultPayload>(
+                        new LevelResultPayload(false, 0), ct).Forget();
+                    return;
+                }
             }
 
             // Deadlock check

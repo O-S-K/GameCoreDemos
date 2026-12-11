@@ -187,6 +187,12 @@ namespace GameCore.Demo.MatchPuzzle
             }
 
             // Start chill BGM crossfade
+            // Unlock FPS for high-refresh Combo FX & Auto-Play stress benchmarking
+            if (Core.TryGet<IPerformanceService>(out var perfSvc))
+                perfSvc.SetAdaptiveGuardEnabled(false);
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+
             Core.Audio.PlayMusic("bgm_puzzle_chill", crossFadeSeconds: 0.6f, volume: 0.45f);
 
             // Open main board view & start highest unlocked Saga level

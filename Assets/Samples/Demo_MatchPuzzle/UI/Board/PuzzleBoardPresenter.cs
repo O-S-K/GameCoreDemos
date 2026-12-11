@@ -65,13 +65,18 @@ namespace GameCore.Demo.MatchPuzzle
                 _state.MovesLeft.Value,
                 _state.IceRemaining.Value,
                 _state.IceTotal.Value,
-                _state.Coins.Value);
+                _state.Coins.Value,
+                _state.EndlessMode.Value);
 
             void RefreshBoosters() => View.RenderBoosters(
                 _state.HammerCount.Value,
                 _state.ShuffleCount.Value,
                 _state.ExtraMovesCount.Value,
                 _state.HammerModeActive.Value);
+
+            void RefreshSandbox() => View.RenderSandboxControls(
+                _state.EndlessMode.Value,
+                _state.AutoPlayActive.Value);
 
             Subscriptions.Add(_state.CurrentLevel.Subscribe(_ => RefreshHud(), invokeImmediately: true));
             Subscriptions.Add(_state.ChapterName.Subscribe(_ => RefreshHud()));
@@ -81,6 +86,8 @@ namespace GameCore.Demo.MatchPuzzle
             Subscriptions.Add(_state.IceRemaining.Subscribe(_ => RefreshHud()));
             Subscriptions.Add(_state.IceTotal.Subscribe(_ => RefreshHud()));
             Subscriptions.Add(_state.Coins.Subscribe(_ => RefreshHud()));
+            Subscriptions.Add(_state.EndlessMode.Subscribe(_ => { RefreshHud(); RefreshSandbox(); }, invokeImmediately: true));
+            Subscriptions.Add(_state.AutoPlayActive.Subscribe(_ => RefreshSandbox(), invokeImmediately: true));
 
             Subscriptions.Add(_state.HammerCount.Subscribe(_ => RefreshBoosters(), invokeImmediately: true));
             Subscriptions.Add(_state.ShuffleCount.Subscribe(_ => RefreshBoosters()));
@@ -107,6 +114,8 @@ namespace GameCore.Demo.MatchPuzzle
             View.OnShuffleClicked += HandleShuffleClicked;
             View.OnExtraMovesClicked += HandleExtraMovesClicked;
             View.OnSupernovaHotkeyPressed += HandleSupernovaHotkey;
+            View.OnEndlessModeToggled += HandleEndlessModeToggled;
+            View.OnAutoPlayToggled += HandleAutoPlayToggled;
 
             HandleBoardRefresh();
             return UniTask.CompletedTask;
@@ -138,6 +147,8 @@ namespace GameCore.Demo.MatchPuzzle
             View.OnShuffleClicked -= HandleShuffleClicked;
             View.OnExtraMovesClicked -= HandleExtraMovesClicked;
             View.OnSupernovaHotkeyPressed -= HandleSupernovaHotkey;
+            View.OnEndlessModeToggled -= HandleEndlessModeToggled;
+            View.OnAutoPlayToggled -= HandleAutoPlayToggled;
         }
 
         private void HandleBoardRefresh()
@@ -165,5 +176,7 @@ namespace GameCore.Demo.MatchPuzzle
         private void HandleShuffleClicked() => _controller.UseShuffleBooster();
         private void HandleExtraMovesClicked() => _controller.UseExtraMovesBooster(fromDefeatPopup: false);
         private void HandleSupernovaHotkey() => _controller.TriggerSupernovaBlast();
+        private void HandleEndlessModeToggled() => _controller.ToggleEndlessMode();
+        private void HandleAutoPlayToggled() => _controller.ToggleAutoPlay();
     }
 }

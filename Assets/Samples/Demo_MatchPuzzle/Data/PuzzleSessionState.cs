@@ -33,6 +33,8 @@ namespace GameCore.Demo.MatchPuzzle
         public readonly ReactiveValue<int> ShuffleCount = new(3);
         public readonly ReactiveValue<int> ExtraMovesCount = new(2);
         public readonly ReactiveValue<bool> HammerModeActive = new(false);
+        public readonly ReactiveValue<bool> EndlessMode = new(false);
+        public readonly ReactiveValue<bool> AutoPlayActive = new(false);
         public readonly ReactiveValue<string> StatusMessage = new("Swap or drag adjacent gems to match!");
         public readonly ReactiveList<LevelEntryModel> LevelCatalogItems = new(100);
 
@@ -120,6 +122,8 @@ namespace GameCore.Demo.MatchPuzzle
             ShuffleCount.Dispose();
             ExtraMovesCount.Dispose();
             HammerModeActive.Dispose();
+            EndlessMode.Dispose();
+            AutoPlayActive.Dispose();
             StatusMessage.Dispose();
             LevelCatalogItems.Dispose();
         }
