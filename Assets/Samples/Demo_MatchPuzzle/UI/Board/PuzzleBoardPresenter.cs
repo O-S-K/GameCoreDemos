@@ -95,6 +95,7 @@ namespace GameCore.Demo.MatchPuzzle
             _controller.AnimateDropHandler = View.AnimateDropAsync;
             _controller.AnimateShuffleHandler = View.AnimateShuffleAsync;
             _controller.SpawnComboBannerHandler = View.SpawnComboBanner;
+            _controller.OnComboEndedHandler = View.CoolDownComboHeat;
 
             View.OnTileClicked += HandleTileClicked;
             View.OnTileSwiped += HandleTileSwiped;
@@ -105,6 +106,7 @@ namespace GameCore.Demo.MatchPuzzle
             View.OnHammerClicked += HandleHammerClicked;
             View.OnShuffleClicked += HandleShuffleClicked;
             View.OnExtraMovesClicked += HandleExtraMovesClicked;
+            View.OnSupernovaHotkeyPressed += HandleSupernovaHotkey;
 
             HandleBoardRefresh();
             return UniTask.CompletedTask;
@@ -123,6 +125,8 @@ namespace GameCore.Demo.MatchPuzzle
                 _controller.AnimateShuffleHandler = null;
             if (_controller.SpawnComboBannerHandler == (Action<int, int, string, Color>)View.SpawnComboBanner)
                 _controller.SpawnComboBannerHandler = null;
+            if (_controller.OnComboEndedHandler == (Action)View.CoolDownComboHeat)
+                _controller.OnComboEndedHandler = null;
 
             View.OnTileClicked -= HandleTileClicked;
             View.OnTileSwiped -= HandleTileSwiped;
@@ -133,6 +137,7 @@ namespace GameCore.Demo.MatchPuzzle
             View.OnHammerClicked -= HandleHammerClicked;
             View.OnShuffleClicked -= HandleShuffleClicked;
             View.OnExtraMovesClicked -= HandleExtraMovesClicked;
+            View.OnSupernovaHotkeyPressed -= HandleSupernovaHotkey;
         }
 
         private void HandleBoardRefresh()
@@ -159,5 +164,6 @@ namespace GameCore.Demo.MatchPuzzle
         private void HandleHammerClicked() => _controller.ToggleHammerBooster();
         private void HandleShuffleClicked() => _controller.UseShuffleBooster();
         private void HandleExtraMovesClicked() => _controller.UseExtraMovesBooster(fromDefeatPopup: false);
+        private void HandleSupernovaHotkey() => _controller.TriggerSupernovaBlast();
     }
 }

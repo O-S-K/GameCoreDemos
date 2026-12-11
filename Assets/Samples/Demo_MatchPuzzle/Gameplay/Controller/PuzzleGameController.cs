@@ -39,6 +39,7 @@ namespace GameCore.Demo.MatchPuzzle
         public Func<List<FallMoveInfo>, CancellationToken, UniTask> AnimateDropHandler;
         public Func<CancellationToken, UniTask> AnimateShuffleHandler;
         public Action<int, int, string, Color> SpawnComboBannerHandler;
+        public Action OnComboEndedHandler;
 
         public CancellationToken LevelToken => _levelCts?.Token ?? CancellationToken.None;
 
@@ -65,6 +66,7 @@ namespace GameCore.Demo.MatchPuzzle
 
             _subs.Add(_bus.Subscribe<PuzzleTileSelectedEvent>(HandleTileSelected));
             _subs.Add(_bus.Subscribe<PuzzleSwipeRequestedEvent>(HandleSwipeRequested));
+            _autoSave?.RegisterSource(ProgressSaveKey, () => _state.SaveData, StorageOptions.Secure(ProgressSubFolder, compress: true), defaultDebounceSeconds: 1.0f);
         }
 
         public UniTask StartLevelAsync(int levelId, CancellationToken ct = default)
@@ -380,11 +382,23 @@ namespace GameCore.Demo.MatchPuzzle
 
         public void MarkProgressDirty()
         {
-            _autoSave.MarkDirty(
-                ProgressSaveKey,
-                () => _state.SaveData,
-                StorageOptions.Secure(ProgressSubFolder, compress: true),
-                debounceSeconds: 1.0f);
+            _autoSave.MarkDirty(ProgressSaveKey);
+        }
+
+        /// <summary>
+        /// Triggers an instant Supernova Board Blast (full-board lightning + fireballs + plasma lasers + cascade).
+        /// Available during input state via Spacebar or QA testing.
+        /// </summary>
+        public bool TriggerSupernovaBlast()
+        {
+            if (_state.InputLocked || _fsm.IsTransitioning || _fsm.CurrentState is not PuzzleInputState)
+                return false;
+
+            _state.InputLocked = true;
+            ClearHint();
+            var step = _board.TriggerBoardSupernovaStep(comboIndex: 5);
+            RunPostStepCascadeAndEvaluateAsync(step, LevelToken).Forget();
+            return true;
         }
 
         public void PlayUiClick()
@@ -431,10 +445,20 @@ namespace GameCore.Demo.MatchPuzzle
                     bannerText = $"{currentStep.ComboLabel} +{currentStep.ScoreGained}";
                     bannerColor = new Color(1f, 0.86f, 0.25f);
                 }
-                else if (combo > 1)
+                else if (combo >= 4)
                 {
-                    bannerText = $"CASCADE x{combo}! +{currentStep.ScoreGained}";
-                    bannerColor = new Color(0.45f, 0.92f, 1f);
+                    bannerText = $"SUPERNOVA x{combo}! +{currentStep.ScoreGained}";
+                    bannerColor = new Color(1f, 0.34f, 0.14f);
+                }
+                else if (combo == 3)
+                {
+                    bannerText = $"LIGHTNING STORM x3! +{currentStep.ScoreGained}";
+                    bannerColor = new Color(0.32f, 0.94f, 1f);
+                }
+                else if (combo == 2)
+                {
+                    bannerText = $"ON FIRE x2! +{currentStep.ScoreGained}";
+                    bannerColor = new Color(1f, 0.68f, 0.18f);
                 }
                 else
                 {
@@ -467,6 +491,8 @@ namespace GameCore.Demo.MatchPuzzle
                 // Check for next cascade matches
                 currentStep = _board.ResolveMatchesStep(-1, -1, -1, -1, combo + 1);
             }
+
+            OnComboEndedHandler?.Invoke();
 
             // Always check Win BEFORE Out-of-Moves (handles last-move cascade win cleanly!)
             if (_state.AreObjectivesMet())

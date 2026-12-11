@@ -94,6 +94,11 @@ namespace GameCore.Demo.MatchPuzzle
         private IPrefabPoolService _pool;
         private GameObject _burstVfxPrefab;
         private GameObject _floatingBannerPrefab;
+        private RectTransform _comboFxRoot;
+        private PuzzleComboFxSystem _comboFx;
+        private CancellationTokenSource _shakeCts;
+
+        public PuzzleComboFxSystem ComboFx => _comboFx;
 
         public event Action<int, int> OnTileClicked;
         public event Action<int, int, int, int> OnTileSwiped;
@@ -104,6 +109,7 @@ namespace GameCore.Demo.MatchPuzzle
         public event Action OnHammerClicked;
         public event Action OnShuffleClicked;
         public event Action OnExtraMovesClicked;
+        public event Action OnSupernovaHotkeyPressed;
 
         public void InjectRuntimeDependencies(IPrefabPoolService pool, GameObject burstVfxPrefab, GameObject floatingBannerPrefab)
         {
@@ -144,6 +150,31 @@ namespace GameCore.Demo.MatchPuzzle
             }
 
             ConfigureBoardGrid(_activeSize);
+            EnsureComboFxLayer();
+        }
+
+        private void EnsureComboFxLayer()
+        {
+            if (_floatingBannerRoot != null)
+                IsolateDynamicContainer(_floatingBannerRoot);
+
+            if (_comboFx != null || _boardFrame == null) return;
+
+            var fxGo = new GameObject("ComboFxLayer");
+            fxGo.transform.SetParent(_boardFrame, false);
+            _comboFxRoot = PuzzleUiHelper.EnsureRectTransform(fxGo);
+            PuzzleUiHelper.StretchFull(_comboFxRoot);
+            if (_floatingBannerRoot != null)
+                _comboFxRoot.SetSiblingIndex(_floatingBannerRoot.GetSiblingIndex());
+
+            // Isolate all 320+ FX quads onto a dedicated nested Sub-Canvas (0 Board/HUD Canvas rebuilds!)
+            IsolateDynamicContainer(_comboFxRoot);
+            _comboFx = new PuzzleComboFxSystem(_comboFxRoot);
+        }
+
+        public void CoolDownComboHeat()
+        {
+            _comboFx?.CoolDownHeat();
         }
 
         private void OnEnable()
@@ -160,10 +191,18 @@ namespace GameCore.Demo.MatchPuzzle
         {
             base.OnDestroy();
             UpdateManagerHub.Unregister(this);
+            CancelShake();
+            _comboFx?.Dispose();
+            _comboFx = null;
         }
 
         public void UnscaledTick(float unscaledDeltaTime)
         {
+            _comboFx?.Tick(unscaledDeltaTime);
+
+            if (Input.GetKeyDown(KeyCode.Space))
+                OnSupernovaHotkeyPressed?.Invoke();
+
             float t = Time.unscaledTime;
 
             // Live rainbow pulse, bomb breathing, selected glow, and hint pulse
@@ -513,10 +552,49 @@ namespace GameCore.Demo.MatchPuzzle
         public async UniTask AnimatePopAsync(BoardStepResult step, CancellationToken ct)
         {
             if (step == null || step.ClearedCells.Count == 0) return;
+            EnsureComboFxLayer();
 
-            // Spawn pooled gem burst VFX for cleared cells (stagger-capped for 60 FPS on full board wipe)
-            int maxVfx = Mathf.Min(step.ClearedCells.Count, 18);
-            for (int i = 0; i < maxVfx; i++)
+            int combo = Mathf.Max(1, step.ComboIndex);
+            bool isMega = step.WasSpecialCombo || combo >= 3 || step.ClearedCells.Count >= 10;
+            bool hasLightning = step.WasSpecialCombo || combo >= 2;
+
+            // Ignite escalating fiery border aura + ambient embers on combos!
+            _comboFx?.SetComboHeat(combo);
+
+            // Compute blast epicenter in board-frame local space
+            Vector2 centerPos = GetSlotAnchoredPos(step.CenterPos.Row, step.CenterPos.Col);
+            float boardSpan = _activeSize * _activeStride + 40f;
+
+            // 1. Triggered Specials: Plasma Laser Beams, Fireball Bomb Blasts & Rainbow Lightning!
+            if (_comboFx != null && step.TriggeredSpecials.Count > 0)
+            {
+                for (int i = 0; i < step.TriggeredSpecials.Count; i++)
+                {
+                    var sp = step.TriggeredSpecials[i];
+                    Vector2 spPos = GetSlotAnchoredPos(sp.Pos.Row, sp.Pos.Col);
+                    switch (sp.Special)
+                    {
+                        case SpecialTileType.StripedH:
+                            _comboFx.EmitPlasmaBeam(spPos, horizontal: true, boardSpan, new Color(1f, 0.56f, 0.12f, 1f));
+                            break;
+                        case SpecialTileType.StripedV:
+                            _comboFx.EmitPlasmaBeam(spPos, horizontal: false, boardSpan, new Color(0.26f, 0.88f, 1f, 1f));
+                            break;
+                        case SpecialTileType.Bomb:
+                            _comboFx.EmitMegaBoardBlast(spPos, Mathf.Max(2, combo));
+                            break;
+                        case SpecialTileType.Rainbow:
+                            hasLightning = true;
+                            _comboFx.EmitMegaBoardBlast(spPos, Mathf.Max(3, combo + 1));
+                            break;
+                    }
+                }
+            }
+
+            // 2. Fiery Gem Sparks & Shockwave Bursts at cleared cells (all batched into 1 UI Draw Call!)
+            int maxBurst = Mathf.Min(step.ClearedCells.Count, 24);
+            int lightningBudget = hasLightning ? Mathf.Min(step.ClearedCells.Count, isMega ? 10 : 5) : 0;
+            for (int i = 0; i < maxBurst; i++)
             {
                 var p = step.ClearedCells[i];
                 int idx = p.Row * _activeSize + p.Col;
@@ -525,13 +603,37 @@ namespace GameCore.Demo.MatchPuzzle
                     Color burstColor = _gemImages[idx] != null && _gemImages[idx].color != Color.white
                         ? _gemImages[idx].color
                         : FallbackGemColors[(p.Row + p.Col) % FallbackGemColors.Length];
-                    SpawnBurstVfx(_tileRoots[idx].position, burstColor, step.WasSpecialCombo ? 1.35f : 1.0f);
+
+                    Vector2 cellPos = _slotBasePos[idx];
+                    _comboFx?.EmitGemBurst(cellPos, burstColor, combo, step.WasSpecialCombo);
+
+                    // Crackling zigzag lightning connecting epicenter to cleared tiles on Combo x2+ or Rainbow!
+                    if (lightningBudget > 0 && (cellPos - centerPos).sqrMagnitude > 400f)
+                    {
+                        lightningBudget--;
+                        Color boltCol = combo >= 3 ? new Color(0.32f, 0.94f, 1f, 1f) : Color.Lerp(burstColor, Color.white, 0.45f);
+                        _comboFx?.EmitLightningArc(centerPos, cellPos, boltCol, thickness: isMega ? 12f : 9f, duration: 0.24f);
+                    }
                 }
             }
 
-            // Micro screen-shake on board frame for bombs or special combos
-            if (step.WasSpecialCombo || step.TriggeredSpecials.Count > 0)
-                ShakeBoardAsync(step.WasSpecialCombo ? 10f : 5f, 0.14f, ct).Forget();
+            // 3. Mega Board Blast shockwave + flash when combo explodes!
+            if (_comboFx != null && isMega && step.TriggeredSpecials.Count == 0)
+            {
+                _comboFx.EmitMegaBoardBlast(centerPos, combo);
+            }
+            else if (_comboFx != null && combo == 2)
+            {
+                _comboFx.TriggerFlash(new Color(1f, 0.68f, 0.24f, 1f), 0.14f);
+            }
+
+            // 4. Escalating Board Shake + Micro-Rotation Punch
+            float shakeAmp = isMega
+                ? Mathf.Min(26f, 12f + combo * 3.5f + (step.ClearedCells.Count >= 20 ? 6f : 0f))
+                : (combo >= 2 || step.TriggeredSpecials.Count > 0 ? 8.5f : 3.2f);
+            float shakeDur = isMega ? 0.24f : (combo >= 2 ? 0.16f : 0.09f);
+            float rotPunch = isMega ? Mathf.Min(2.2f, 0.9f + combo * 0.28f) : 0f;
+            StartBoardShake(shakeAmp, shakeDur, rotPunch);
 
             const float dur = 0.125f;
             float elapsed = 0f;
@@ -541,8 +643,8 @@ namespace GameCore.Demo.MatchPuzzle
                 elapsed += Time.deltaTime;
                 float u = Mathf.Clamp01(elapsed / dur);
                 float scale = u < 0.3f
-                    ? Mathf.Lerp(1f, 1.18f, u / 0.3f)
-                    : Mathf.Lerp(1.18f, 0.02f, (u - 0.3f) / 0.7f);
+                    ? Mathf.Lerp(1f, 1.24f + combo * 0.04f, u / 0.3f)
+                    : Mathf.Lerp(1.24f + combo * 0.04f, 0.02f, (u - 0.3f) / 0.7f);
 
                 for (int i = 0; i < step.ClearedCells.Count; i++)
                 {
@@ -560,6 +662,31 @@ namespace GameCore.Demo.MatchPuzzle
                 int idx = p.Row * _activeSize + p.Col;
                 if (idx >= 0 && idx < MaxTileSlots && _gemImages[idx] != null)
                     _gemImages[idx].rectTransform.localScale = Vector3.one;
+            }
+        }
+
+        private Vector2 GetSlotAnchoredPos(int row, int col)
+        {
+            int r = Mathf.Clamp(row, 0, _activeSize - 1);
+            int c = Mathf.Clamp(col, 0, _activeSize - 1);
+            int idx = r * _activeSize + c;
+            return idx >= 0 && idx < MaxTileSlots ? _slotBasePos[idx] : Vector2.zero;
+        }
+
+        private void StartBoardShake(float amplitude, float duration, float rotPunchDeg)
+        {
+            CancelShake();
+            _shakeCts = new CancellationTokenSource();
+            ShakeBoardAsync(amplitude, duration, rotPunchDeg, _shakeCts.Token).Forget();
+        }
+
+        private void CancelShake()
+        {
+            if (_shakeCts != null)
+            {
+                _shakeCts.Cancel();
+                _shakeCts.Dispose();
+                _shakeCts = null;
             }
         }
 
@@ -685,7 +812,7 @@ namespace GameCore.Demo.MatchPuzzle
             }
         }
 
-        private async UniTaskVoid ShakeBoardAsync(float amplitude, float duration, CancellationToken ct)
+        private async UniTaskVoid ShakeBoardAsync(float amplitude, float duration, float rotPunchDeg, CancellationToken ct)
         {
             if (_boardFrame == null) return;
             float elapsed = 0f;
@@ -694,19 +821,26 @@ namespace GameCore.Demo.MatchPuzzle
                 while (elapsed < duration)
                 {
                     ct.ThrowIfCancellationRequested();
-                    elapsed += Time.deltaTime;
+                    elapsed += Time.unscaledDeltaTime;
                     float damp = 1f - Mathf.Clamp01(elapsed / duration);
+                    damp *= damp;
                     Vector2 offset = new Vector2(
                         UnityEngine.Random.Range(-1f, 1f) * amplitude * damp,
                         UnityEngine.Random.Range(-1f, 1f) * amplitude * damp);
                     _boardFrame.anchoredPosition = _boardFrameBasePos + offset;
+                    if (rotPunchDeg > 0.01f)
+                        _boardFrame.localRotation = Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(-1f, 1f) * rotPunchDeg * damp);
                     await UniTask.Yield(PlayerLoopTiming.Update, ct);
                 }
             }
             catch (OperationCanceledException) { }
             finally
             {
-                if (_boardFrame != null) _boardFrame.anchoredPosition = _boardFrameBasePos;
+                if (_boardFrame != null)
+                {
+                    _boardFrame.anchoredPosition = _boardFrameBasePos;
+                    _boardFrame.localRotation = Quaternion.identity;
+                }
             }
         }
 
