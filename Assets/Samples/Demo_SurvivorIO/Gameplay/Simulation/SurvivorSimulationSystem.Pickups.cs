@@ -10,30 +10,6 @@ namespace GameCore.Demo.SurvivorIO
         // ===========================
         // XP GEMS + GEM MERGING + FIELD PICKUPS
         // ===========================
-        private void TrackGemFast(SurvivorXpGemVisual gem)
-        {
-            if (gem.SimIndex < 0 || gem.SimIndex >= _gems.Count || _gems[gem.SimIndex] != gem)
-            {
-                gem.SimIndex = _gems.Count;
-                _gems.Add(gem);
-            }
-        }
-
-        private void RemoveGemSwapBack(int index)
-        {
-            int last = _gems.Count - 1;
-            if (index < 0 || index > last) return;
-            var removed = _gems[index];
-            if (removed != null) removed.SimIndex = -1;
-            if (index != last)
-            {
-                var moved = _gems[last];
-                _gems[index] = moved;
-                if (moved != null) moved.SimIndex = index;
-            }
-            _gems.RemoveAt(last);
-        }
-
         private void SpawnXpGem(Vector3 pos, int xpValue, int tier)
         {
             if (_gemPrefab == null) return;
@@ -55,21 +31,21 @@ namespace GameCore.Demo.SurvivorIO
 
             if (tier >= 2)
             {
-                gem.CachedTransform.localScale = Vector3.one * 0.72f;
+                gem.SetScaleFast(Vector3.one * 0.72f);
                 gem.SetTint(ColorGemBoss);
             }
             else if (tier == 1)
             {
-                gem.CachedTransform.localScale = Vector3.one * 0.54f;
+                gem.SetScaleFast(Vector3.one * 0.54f);
                 gem.SetTint(ColorGemMed);
             }
             else
             {
-                gem.CachedTransform.localScale = Vector3.one * 0.40f;
+                gem.SetScaleFast(Vector3.one * 0.40f);
                 gem.SetTint(ColorGemSmall);
             }
 
-            TrackGemFast(gem);
+            _gems.Add(gem);
         }
 
         private void MergeDistantSmallGems()
@@ -90,7 +66,7 @@ namespace GameCore.Demo.SurvivorIO
                 mergePos = g.CachedPos;
                 mergedXp += g.Value;
                 mergedCount++;
-                RemoveGemSwapBack(i);
+                _gems.RemoveAt(i);
                 _pool.Despawn(g);
             }
 
@@ -102,10 +78,10 @@ namespace GameCore.Demo.SurvivorIO
                     big.Value = mergedXp;
                     big.Tier = 2;
                     big.CachedPos = mergePos;
-                    big.CachedTransform.localScale = Vector3.one * 0.72f;
+                    big.SetScaleFast(Vector3.one * 0.72f);
                     big.SetTint(ColorGemBoss);
                     big.SetJobBobActive(true, new Vector3(mergePos.x, 0.42f, mergePos.z));
-                    TrackGemFast(big);
+                    _gems.Add(big);
                 }
             }
         }
@@ -140,7 +116,7 @@ namespace GameCore.Demo.SurvivorIO
             for (int i = _gems.Count - 1; i >= 0; i--)
             {
                 var gem = _gems[i];
-                if (gem == null || !gem.IsActiveInSim) { RemoveGemSwapBack(i); continue; }
+                if (gem == null || !gem.IsActiveInSim) { _gems.RemoveAt(i); continue; }
 
                 Vector3 pos = gem.CachedPos;
                 float dx = playerPos.x - pos.x;
@@ -162,8 +138,7 @@ namespace GameCore.Demo.SurvivorIO
                         float step = gem.MagnetSpeed * dt / dist;
                         pos.x += dx * step;
                         pos.z += dz * step;
-                        gem.CachedPos = pos;
-                        gem.CachedTransform.position = pos;
+                        gem.SetPositionFast(pos);
                     }
                 }
                 // Idle bob + spin runs in parallel on worker threads via JobBobAndSpinner!
@@ -171,7 +146,7 @@ namespace GameCore.Demo.SurvivorIO
                 if (sqrDist < 0.92f * 0.92f)
                 {
                     int val = gem.Value;
-                    RemoveGemSwapBack(i);
+                    _gems.RemoveAt(i);
                     _pool.Despawn(gem);
                     GainXp(val);
                     if (_isRunEnded) return;

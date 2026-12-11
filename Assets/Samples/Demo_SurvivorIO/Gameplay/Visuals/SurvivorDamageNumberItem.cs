@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace GameCore.Demo.SurvivorIO
 {
-    public sealed class SurvivorDamageNumberItem : MonoBehaviour, IPoolable
+    public sealed class SurvivorDamageNumberItem : MonoBehaviour, IPoolable, ISwapBackItem
     {
         [SerializeField] private Text _label;
 
@@ -21,7 +21,7 @@ namespace GameCore.Demo.SurvivorIO
         public float BaseScale = 1f;
         public Color BaseColor = Color.white;
         public RectTransform Rect;
-        public int SimIndex = -1;
+        public int SwapIndex { get; set; } = -1;
 
         private CanvasRenderer _canvasRenderer;
         private float _lastScale = -1f;

@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Mat_EnemyOrb
-  m_Shader: {fileID: 4800000, guid: 0ceaba30161333b4caeb464b98d72c46, type: 3}
+  m_Shader: {fileID: 4800000, guid: 3db72247001e8b64d9c06ca05cee390a, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []

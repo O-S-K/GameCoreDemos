@@ -1,16 +1,12 @@
-using System;
-using System.Collections.Generic;
-using Cysharp.Threading.Tasks;
-using GameCore.Abstractions;
-using GameCore.Kernel;
+using GameCore.Pooling;
 using UnityEngine;
 
 namespace GameCore.Demo.SurvivorIO
 {
     // ===========================
-    // DUMB POOLABLE VISUALS (0 Update() methods!)
+    // DUMB POOLABLE VISUALS (0 Update() methods, powered by PooledEntityBase!)
     // ===========================
-    public sealed class SurvivorEnemyVisual : MonoBehaviour, IPoolable
+    public sealed class SurvivorEnemyVisual : PooledEntityBase
     {
         public EnemyArchetype Archetype;
         public int Hp;
@@ -30,39 +26,11 @@ namespace GameCore.Demo.SurvivorIO
         public Vector3 KnockbackVel;
         public Color BaseColor = Color.red;
         public uint GenerationId;
-        public int SimIndex = -1;
-        public Vector3 CachedPos;
-        public Quaternion CachedRot = Quaternion.identity;
-        public Transform CachedTransform;
-        public bool IsActiveInSim;
         public SurvivorBossTelegraphVisual ActiveTelegraph;
 
-        private Renderer _renderer;
-        private MaterialPropertyBlock _mpb;
-        private Color _lastTint;
-        private bool _hasLastTint;
-        private static readonly int ColorId = Shader.PropertyToID("_Color");
-        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-
-        public void SetTint(Color color)
+        public override void OnSpawned()
         {
-            if (_hasLastTint && _lastTint == color) return;
-            if (_renderer == null) _renderer = GetComponentInChildren<Renderer>();
-            if (_renderer == null) return;
-            _hasLastTint = true;
-            _lastTint = color;
-            _mpb ??= new MaterialPropertyBlock();
-            _mpb.SetColor(ColorId, color);
-            _mpb.SetColor(BaseColorId, color);
-            _renderer.SetPropertyBlock(_mpb);
-        }
-
-        public void OnSpawned()
-        {
-            if (CachedTransform == null) CachedTransform = transform;
-            CachedPos = CachedTransform.position;
-            CachedRot = CachedTransform.rotation;
-            IsActiveInSim = true;
+            base.OnSpawned();
             AiState = 0;
             StateTimer = 0f;
             ActionCooldown = 1.2f;
@@ -73,9 +41,9 @@ namespace GameCore.Demo.SurvivorIO
             ActiveTelegraph = null;
         }
 
-        public void OnDespawned()
+        public override void OnDespawned()
         {
-            IsActiveInSim = false;
+            base.OnDespawned();
             Hp = 0;
             ActiveTelegraph = null;
             KnockbackVel = Vector3.zero;

@@ -17,13 +17,10 @@ namespace GameCore.Demo.SurvivorIO
         private readonly IEventBus _bus;
         private readonly IPrefabPoolService _pool;
 
-        private readonly List<SurvivorDamageNumberItem> _activeNumbers = new(64);
+        private readonly SwapBackList<SurvivorDamageNumberItem> _activeNumbers = new(64);
         private SurvivorDamageNumberItem _dmgPrefab;
         private int _lastDisplayedSec = -1;
-        private bool _hudDirty;
-        private bool _hudImmediate;
         private bool _bossDirty;
-        private float _hudThrottleTimer;
 
         public SurvivorHudPresenter(SurvivorRunState state, SurvivorSimulationSystem sim = null, IEventBus bus = null, IPrefabPoolService pool = null)
         {
@@ -35,30 +32,21 @@ namespace GameCore.Demo.SurvivorIO
 
         protected override UniTask OnOpenAsync(object model, CancellationToken ct)
         {
-            void FlushMain()
-            {
-                _hudDirty = false;
-                _hudImmediate = false;
-                View.RenderHud(
-                    _state.Hp.Value, _state.MaxHp.Value,
-                    _state.Level.Value, _state.Xp.Value, _state.XpToNext.Value,
-                    _state.Kills.Value, _state.Wave.Value,
-                    _state.MetaSave.BestKills, _state.MetaSave.TotalGold);
-            }
+            void FlushMain() => View.RenderHud(
+                _state.Hp.Value, _state.MaxHp.Value,
+                _state.Level.Value, _state.Xp.Value, _state.XpToNext.Value,
+                _state.Kills.Value, _state.Wave.Value,
+                _state.MetaSave.BestKills, _state.MetaSave.TotalGold);
 
-            void MarkHudImmediate() { _hudDirty = true; _hudImmediate = true; }
-            void MarkHudThrottled() { _hudDirty = true; }
-            void MarkBossDirty() { _bossDirty = true; }
-
-            Subscriptions.Add(_state.Hp.Subscribe(_ => MarkHudImmediate(), invokeImmediately: true));
-            Subscriptions.Add(_state.MaxHp.Subscribe(_ => MarkHudImmediate()));
-            Subscriptions.Add(_state.Level.Subscribe(_ => MarkHudImmediate()));
-            Subscriptions.Add(_state.Wave.Subscribe(_ => MarkHudImmediate()));
-            // High-frequency counters (Kills/XP/Gold fire 30-100x/frame in 10x Horde) coalesce at ~12Hz!
-            Subscriptions.Add(_state.Xp.Subscribe(_ => MarkHudThrottled()));
-            Subscriptions.Add(_state.XpToNext.Subscribe(_ => MarkHudImmediate()));
-            Subscriptions.Add(_state.Kills.Subscribe(_ => MarkHudThrottled()));
-            Subscriptions.Add(_state.MetaRevision.Subscribe(_ => MarkHudThrottled()));
+            // Uses GameCoreFramework's UIPresenterBase.MarkDirty / ConsumeDirty for coalesced ~12Hz HUD updates!
+            Subscriptions.Add(_state.Hp.Subscribe(_ => MarkDirty(immediate: true), invokeImmediately: true));
+            Subscriptions.Add(_state.MaxHp.Subscribe(_ => MarkDirty(immediate: true)));
+            Subscriptions.Add(_state.Level.Subscribe(_ => MarkDirty(immediate: true)));
+            Subscriptions.Add(_state.Wave.Subscribe(_ => MarkDirty(immediate: true)));
+            Subscriptions.Add(_state.Xp.Subscribe(_ => MarkDirty()));
+            Subscriptions.Add(_state.XpToNext.Subscribe(_ => MarkDirty(immediate: true)));
+            Subscriptions.Add(_state.Kills.Subscribe(_ => MarkDirty()));
+            Subscriptions.Add(_state.MetaRevision.Subscribe(_ => MarkDirty()));
             FlushMain();
 
             Subscriptions.Add(_state.ElapsedSeconds.Subscribe(sec =>
@@ -76,9 +64,9 @@ namespace GameCore.Demo.SurvivorIO
                 _bossDirty = false;
                 View.RenderBoss(_state.BossActive.Value, _state.BossName.Value, _state.BossHp.Value, _state.BossMaxHp.Value);
             }, invokeImmediately: true));
-            Subscriptions.Add(_state.BossHp.Subscribe(_ => MarkBossDirty()));
-            Subscriptions.Add(_state.BossMaxHp.Subscribe(_ => MarkBossDirty()));
-            Subscriptions.Add(_state.BossName.Subscribe(_ => MarkBossDirty()));
+            Subscriptions.Add(_state.BossHp.Subscribe(_ => _bossDirty = true));
+            Subscriptions.Add(_state.BossMaxHp.Subscribe(_ => _bossDirty = true));
+            Subscriptions.Add(_state.BossName.Subscribe(_ => _bossDirty = true));
 
             Subscriptions.Add(_state.WeaponRevision.Subscribe(_ => View.RenderWeapons(_state), invokeImmediately: true));
 
@@ -127,39 +115,15 @@ namespace GameCore.Demo.SurvivorIO
             if (item == null) return;
 
             item.Setup(evt.WorldPosition, evt.Amount, evt.IsCrit, evt.IsPlayerHit, evt.IsHeal);
-            if (item.SimIndex < 0 || item.SimIndex >= _activeNumbers.Count || _activeNumbers[item.SimIndex] != item)
-            {
-                item.SimIndex = _activeNumbers.Count;
-                _activeNumbers.Add(item);
-            }
-        }
-
-        private void RemoveNumberSwapBack(int index)
-        {
-            int last = _activeNumbers.Count - 1;
-            if (index < 0 || index > last) return;
-            var removed = _activeNumbers[index];
-            if (removed != null) removed.SimIndex = -1;
-            if (index != last)
-            {
-                var moved = _activeNumbers[last];
-                _activeNumbers[index] = moved;
-                if (moved != null) moved.SimIndex = index;
-            }
-            _activeNumbers.RemoveAt(last);
+            _activeNumbers.Add(item);
         }
 
         private void HandleAfterCameraLateTick(float dt)
         {
             if (View == null || _sim == null) return;
 
-            // Coalesce high-frequency HUD & Boss updates (at most 12Hz for Kills/XP/Gold, immediate for HP/Level/Wave)
-            _hudThrottleTimer += dt;
-            if (_hudDirty && (_hudImmediate || _hudThrottleTimer >= 0.08f))
+            if (ConsumeDirty(dt, 0.08f))
             {
-                _hudDirty = false;
-                _hudImmediate = false;
-                _hudThrottleTimer = 0f;
                 View.RenderHud(
                     _state.Hp.Value, _state.MaxHp.Value,
                     _state.Level.Value, _state.Xp.Value, _state.XpToNext.Value,
@@ -183,14 +147,14 @@ namespace GameCore.Demo.SurvivorIO
                 var item = _activeNumbers[i];
                 if (item == null || !item.gameObject.activeInHierarchy)
                 {
-                    RemoveNumberSwapBack(i);
+                    _activeNumbers.RemoveAt(i);
                     continue;
                 }
 
                 item.Elapsed += dt;
                 if (item.Elapsed >= item.Duration)
                 {
-                    RemoveNumberSwapBack(i);
+                    _activeNumbers.RemoveAt(i);
                     _pool.Despawn(item);
                     continue;
                 }

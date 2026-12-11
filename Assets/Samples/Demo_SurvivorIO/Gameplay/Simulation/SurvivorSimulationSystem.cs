@@ -44,14 +44,14 @@ namespace GameCore.Demo.SurvivorIO
         /// </summary>
         public int HordeMultiplier = 10;
 
-        private readonly List<SurvivorEnemyVisual> _enemies = new(1300);
-        private readonly List<SurvivorBulletVisual> _bullets = new(1650);
+        private readonly SwapBackList<SurvivorEnemyVisual> _enemies = new(1300);
+        private readonly SwapBackList<SurvivorBulletVisual> _bullets = new(1650);
         private readonly List<SurvivorBulletVisual> _enemyOrbs = new(128);
         private readonly List<SurvivorSawbladeVisual> _sawblades = new(16);
-        private readonly List<SurvivorXpGemVisual> _gems = new(520);
+        private readonly SwapBackList<SurvivorXpGemVisual> _gems = new(520);
         private readonly List<SurvivorPickupVisual> _pickups = new(32);
         private readonly List<SurvivorTransientVfxVisual> _transientVfx = new(128);
-        private readonly SpatialHashGrid2D _grid = new();
+        private readonly SpatialHashGrid2D _grid = new(halfWorld: 60f, cellSize: 2.5f, maxEntries: 2048);
         private readonly HashSet<uint> _chainVisited = new();
         private readonly List<GameObject> _runtimeFallbacks = new(8);
 
@@ -59,7 +59,6 @@ namespace GameCore.Demo.SurvivorIO
         private int _dmgEventsThisFrame;
         private float _gemSfxCooldown;
         private float _metaDirtyCooldown;
-        private Func<SurvivorMetaSaveData> _metaSaveProvider;
         private int _tickFrame;
 
         private Transform _player;
@@ -147,6 +146,7 @@ namespace GameCore.Demo.SurvivorIO
             _ui = ui;
             _upgrades = upgrades;
             _pause = pause ?? new SurvivorPauseCoordinator(time);
+            _autoSave?.RegisterSource("survivor_meta", () => _state.MetaSave, StorageOptions.Secure("Survivor_Meta", compress: true), defaultDebounceSeconds: 2.0f);
         }
 
         /// <summary>Backward-compatible setup signature used by existing tests/callers.</summary>
@@ -425,7 +425,7 @@ namespace GameCore.Demo.SurvivorIO
                         _pool.Despawn(e.ActiveTelegraph);
                         e.ActiveTelegraph = null;
                     }
-                    RemoveEnemySwapBack(i);
+                    _enemies.RemoveAt(i);
                     continue;
                 }
                 _grid.Insert(i, e.CachedPos);
@@ -581,8 +581,7 @@ namespace GameCore.Demo.SurvivorIO
         {
             if (!force && _metaDirtyCooldown > 0f) return;
             _metaDirtyCooldown = 0.5f;
-            _metaSaveProvider ??= () => _state.MetaSave;
-            _autoSave.MarkDirty("survivor_meta", _metaSaveProvider, StorageOptions.Secure("Survivor_Meta", compress: true), debounceSeconds: 2.0f);
+            _autoSave.MarkDirty("survivor_meta");
         }
 
         // ===========================

@@ -64,20 +64,9 @@ namespace GameCore.Demo.SurvivorIO
 
         private void EnsureDynamicSubCanvases()
         {
-            // Isolate high-frequency moving/fading UI elements onto their own nested Canvas
-            // so the static 90+ graphic HUD Canvas never rebuilds every frame!
-            if (_damageNumberContainer != null && _damageNumberContainer.GetComponent<Canvas>() == null)
-            {
-                var sub = _damageNumberContainer.gameObject.AddComponent<Canvas>();
-                sub.overrideSorting = false;
-                sub.additionalShaderChannels = AdditionalCanvasShaderChannels.None;
-            }
-            if (_heroHpBarRoot != null && _heroHpBarRoot.GetComponent<Canvas>() == null)
-            {
-                var sub = _heroHpBarRoot.gameObject.AddComponent<Canvas>();
-                sub.overrideSorting = false;
-                sub.additionalShaderChannels = AdditionalCanvasShaderChannels.None;
-            }
+            // Uses GameCoreFramework's UIViewBase.IsolateDynamicContainer to isolate moving/fading elements
+            IsolateDynamicContainer(_damageNumberContainer);
+            IsolateDynamicContainer(_heroHpBarRoot);
         }
 
         private void BindListeners()

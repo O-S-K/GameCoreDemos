@@ -157,28 +157,7 @@ namespace GameCore.Demo.SurvivorIO
             enemy.Hp = enemy.MaxHp;
             enemy.CachedPos = spawnPos;
             enemy.SetTint(enemy.BaseColor);
-
-            // O(1) tracked list insert (zero O(N) Contains scan on 1,250 enemies!)
-            if (enemy.SimIndex < 0 || enemy.SimIndex >= _enemies.Count || _enemies[enemy.SimIndex] != enemy)
-            {
-                enemy.SimIndex = _enemies.Count;
-                _enemies.Add(enemy);
-            }
-        }
-
-        private void RemoveEnemySwapBack(int index)
-        {
-            int last = _enemies.Count - 1;
-            if (index < 0 || index > last) return;
-            var removed = _enemies[index];
-            if (removed != null) removed.SimIndex = -1;
-            if (index != last)
-            {
-                var moved = _enemies[last];
-                _enemies[index] = moved;
-                if (moved != null) moved.SimIndex = index;
-            }
-            _enemies.RemoveAt(last);
+            _enemies.Add(enemy);
         }
 
         private Vector3 SampleSafeSpawnPosition()
@@ -269,7 +248,7 @@ namespace GameCore.Demo.SurvivorIO
                 var e = _enemies[i];
                 if (e == null || !e.IsActiveInSim || e.Hp <= 0)
                 {
-                    RemoveEnemySwapBack(i);
+                    _enemies.RemoveAt(i);
                     continue;
                 }
 
@@ -292,7 +271,7 @@ namespace GameCore.Demo.SurvivorIO
                 Vector3 sepForce = Vector3.zero;
                 if (!e.IsBoss)
                 {
-                    SpatialHashGrid2D.PosToCell(pos, out int cx, out int cz);
+                    _grid.PosToCell(pos, out int cx, out int cz);
                     int visited = 0;
                     for (int dz = -1; dz <= 1 && visited < 12; dz++)
                     {
@@ -530,8 +509,8 @@ namespace GameCore.Demo.SurvivorIO
         private void DamageEnemiesInRadius(Vector3 center, float radius, int damage, uint excludeGen)
         {
             // SpatialHashGrid2D local cell query instead of O(N) scan across 1,250 enemies!
-            int cellSpan = Mathf.Max(1, Mathf.CeilToInt((radius + 1.8f) / SpatialHashGrid2D.CellWidth));
-            SpatialHashGrid2D.PosToCell(center, out int cx, out int cz);
+            int cellSpan = Mathf.Max(1, Mathf.CeilToInt((radius + 1.8f) / _grid.CellSize));
+            _grid.PosToCell(center, out int cx, out int cz);
 
             for (int dz = -cellSpan; dz <= cellSpan; dz++)
             {
@@ -581,13 +560,7 @@ namespace GameCore.Demo.SurvivorIO
                 _state.BossHp.Value = 0;
             }
 
-            if (enemy.SimIndex >= 0 && enemy.SimIndex < _enemies.Count && _enemies[enemy.SimIndex] == enemy)
-                RemoveEnemySwapBack(enemy.SimIndex);
-            else
-            {
-                int fallbackIdx = _enemies.IndexOf(enemy);
-                if (fallbackIdx >= 0) RemoveEnemySwapBack(fallbackIdx);
-            }
+            _enemies.Remove(enemy);
             _pool.Despawn(enemy);
 
             // Drop XP Gem (Green=1, Blue=5, Gold Boss=15)

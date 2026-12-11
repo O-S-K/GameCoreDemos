@@ -46,7 +46,7 @@ namespace GameCore.Demo.SurvivorIO
                 b.PierceLeft = pierce;
                 b.IsFireball = false;
                 b.IsEnemyOrb = false;
-                TrackBulletFast(b);
+                _bullets.Add(b);
             }
 
             _audio.Play("sfx_surv_kunai");
@@ -106,7 +106,7 @@ namespace GameCore.Demo.SurvivorIO
                 blade.transform.Rotate(0f, 720f * dt, 0f, Space.Self);
 
                 // Query SpatialHashGrid2D around blade
-                SpatialHashGrid2D.PosToCell(bladePos, out int cx, out int cz);
+                _grid.PosToCell(bladePos, out int cx, out int cz);
                 for (int dz = -1; dz <= 1; dz++)
                 {
                     for (int dx = -1; dx <= 1; dx++)
@@ -217,8 +217,8 @@ namespace GameCore.Demo.SurvivorIO
             // Use SpatialHashGrid2D for short chain jumps (< 8m), stride scan for wide initial strike
             if (maxRange <= 8f)
             {
-                int span = Mathf.CeilToInt(maxRange / SpatialHashGrid2D.CellWidth);
-                SpatialHashGrid2D.PosToCell(origin, out int cx, out int cz);
+                int span = Mathf.CeilToInt(maxRange / _grid.CellSize);
+                _grid.PosToCell(origin, out int cx, out int cz);
                 for (int dz = -span; dz <= span; dz++)
                 {
                     for (int dx = -span; dx <= span; dx++)
@@ -304,7 +304,7 @@ namespace GameCore.Demo.SurvivorIO
                 fb.IsFireball = true;
                 fb.BlastRadius = blastRadius;
                 fb.IsEnemyOrb = false;
-                TrackBulletFast(fb);
+                _bullets.Add(fb);
             }
         }
 
@@ -324,7 +324,7 @@ namespace GameCore.Demo.SurvivorIO
                 float dZ = ePos.z - origin.z;
                 if (dX * dX + dZ * dZ > maxSqr) continue;
 
-                SpatialHashGrid2D.PosToCell(ePos, out int cx, out int cz);
+                _grid.PosToCell(ePos, out int cx, out int cz);
                 int count = 0;
                 for (int dz = -1; dz <= 1; dz++)
                 {
@@ -361,52 +361,27 @@ namespace GameCore.Demo.SurvivorIO
         // ===========================
         // PROJECTILES (Player Kunai + Fireball)
         // ===========================
-        private void TrackBulletFast(SurvivorBulletVisual b)
-        {
-            if (b.SimIndex < 0 || b.SimIndex >= _bullets.Count || _bullets[b.SimIndex] != b)
-            {
-                b.SimIndex = _bullets.Count;
-                _bullets.Add(b);
-            }
-        }
-
-        private void RemoveBulletSwapBack(int index)
-        {
-            int last = _bullets.Count - 1;
-            if (index < 0 || index > last) return;
-            var removed = _bullets[index];
-            if (removed != null) removed.SimIndex = -1;
-            if (index != last)
-            {
-                var moved = _bullets[last];
-                _bullets[index] = moved;
-                if (moved != null) moved.SimIndex = index;
-            }
-            _bullets.RemoveAt(last);
-        }
-
         private void UpdateBullets(float dt)
         {
             for (int i = _bullets.Count - 1; i >= 0; i--)
             {
                 var b = _bullets[i];
-                if (b == null || !b.IsActiveInSim) { RemoveBulletSwapBack(i); continue; }
+                if (b == null || !b.IsActiveInSim) { _bullets.RemoveAt(i); continue; }
 
                 b.Life -= dt;
                 Vector3 pos = b.CachedPos + b.Velocity * dt;
-                b.CachedPos = pos;
-                b.CachedTransform.position = pos;
+                b.SetPositionFast(pos);
 
                 if (b.Life <= 0f)
                 {
                     if (b.IsFireball) DetonateFireball(pos, b.BlastRadius, b.Damage);
-                    RemoveBulletSwapBack(i);
+                    _bullets.RemoveAt(i);
                     _pool.Despawn(b);
                     continue;
                 }
 
                 bool consumed = false;
-                SpatialHashGrid2D.PosToCell(pos, out int cx, out int cz);
+                _grid.PosToCell(pos, out int cx, out int cz);
                 for (int dz = -1; dz <= 1 && !consumed; dz++)
                 {
                     for (int dx = -1; dx <= 1 && !consumed; dx++)
@@ -453,7 +428,7 @@ namespace GameCore.Demo.SurvivorIO
 
                 if (consumed)
                 {
-                    RemoveBulletSwapBack(i);
+                    _bullets.RemoveAt(i);
                     _pool.Despawn(b);
                 }
             }
