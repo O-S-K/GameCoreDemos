@@ -19,9 +19,15 @@ namespace GameCore.Demo.SurvivorIO
         public bool IsEnemyOrb;
         public uint LastHitGeneration;
         public int SimIndex = -1;
+        public Vector3 CachedPos;
+        public Transform CachedTransform;
+        public bool IsActiveInSim;
 
         public void OnSpawned()
         {
+            if (CachedTransform == null) CachedTransform = transform;
+            CachedPos = CachedTransform.position;
+            IsActiveInSim = true;
             PierceLeft = 0;
             IsFireball = false;
             BlastRadius = 0f;
@@ -32,9 +38,9 @@ namespace GameCore.Demo.SurvivorIO
 
         public void OnDespawned()
         {
+            IsActiveInSim = false;
             Velocity = Vector3.zero;
             Life = 0f;
-            SimIndex = -1;
         }
     }
 }

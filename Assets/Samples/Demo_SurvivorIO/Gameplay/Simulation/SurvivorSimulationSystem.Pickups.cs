@@ -10,6 +10,30 @@ namespace GameCore.Demo.SurvivorIO
         // ===========================
         // XP GEMS + GEM MERGING + FIELD PICKUPS
         // ===========================
+        private void TrackGemFast(SurvivorXpGemVisual gem)
+        {
+            if (gem.SimIndex < 0 || gem.SimIndex >= _gems.Count || _gems[gem.SimIndex] != gem)
+            {
+                gem.SimIndex = _gems.Count;
+                _gems.Add(gem);
+            }
+        }
+
+        private void RemoveGemSwapBack(int index)
+        {
+            int last = _gems.Count - 1;
+            if (index < 0 || index > last) return;
+            var removed = _gems[index];
+            if (removed != null) removed.SimIndex = -1;
+            if (index != last)
+            {
+                var moved = _gems[last];
+                _gems[index] = moved;
+                if (moved != null) moved.SimIndex = index;
+            }
+            _gems.RemoveAt(last);
+        }
+
         private void SpawnXpGem(Vector3 pos, int xpValue, int tier)
         {
             if (_gemPrefab == null) return;
@@ -18,32 +42,34 @@ namespace GameCore.Demo.SurvivorIO
             if (_gems.Count >= 420)
                 MergeDistantSmallGems();
 
-            var gem = _pool.Spawn(_gemPrefab, new Vector3(pos.x, 0.45f, pos.z), Quaternion.Euler(45f, 45f, 0f), null, GroupGems, 500, PoolLimitMode.RecycleOldest);
+            Vector3 spawnPos = new Vector3(pos.x, 0.45f, pos.z);
+            var gem = _pool.Spawn(_gemPrefab, spawnPos, Quaternion.Euler(45f, 45f, 0f), null, GroupGems, 500, PoolLimitMode.RecycleOldest);
             if (gem == null) return;
 
             gem.Value = xpValue;
             gem.Tier = tier;
             gem.IsMagnetized = false;
             gem.MagnetSpeed = 14f;
+            gem.CachedPos = spawnPos;
             gem.SetJobBobActive(true, new Vector3(pos.x, 0.42f, pos.z));
 
             if (tier >= 2)
             {
-                gem.transform.localScale = Vector3.one * 0.72f;
+                gem.CachedTransform.localScale = Vector3.one * 0.72f;
                 gem.SetTint(ColorGemBoss);
             }
             else if (tier == 1)
             {
-                gem.transform.localScale = Vector3.one * 0.54f;
+                gem.CachedTransform.localScale = Vector3.one * 0.54f;
                 gem.SetTint(ColorGemMed);
             }
             else
             {
-                gem.transform.localScale = Vector3.one * 0.40f;
+                gem.CachedTransform.localScale = Vector3.one * 0.40f;
                 gem.SetTint(ColorGemSmall);
             }
 
-            if (!_gems.Contains(gem)) _gems.Add(gem);
+            TrackGemFast(gem);
         }
 
         private void MergeDistantSmallGems()
@@ -56,13 +82,15 @@ namespace GameCore.Demo.SurvivorIO
             for (int i = _gems.Count - 1; i >= 0 && mergedCount < 10; i--)
             {
                 var g = _gems[i];
-                if (g == null || !g.gameObject.activeInHierarchy || g.Tier != 0 || g.IsMagnetized) continue;
-                if ((g.transform.position - playerPos).sqrMagnitude < 14f * 14f) continue;
+                if (g == null || !g.IsActiveInSim || g.Tier != 0 || g.IsMagnetized) continue;
+                float dX = g.CachedPos.x - playerPos.x;
+                float dZ = g.CachedPos.z - playerPos.z;
+                if (dX * dX + dZ * dZ < 14f * 14f) continue;
 
-                mergePos = g.transform.position;
+                mergePos = g.CachedPos;
                 mergedXp += g.Value;
                 mergedCount++;
-                _gems.RemoveAt(i);
+                RemoveGemSwapBack(i);
                 _pool.Despawn(g);
             }
 
@@ -73,10 +101,11 @@ namespace GameCore.Demo.SurvivorIO
                 {
                     big.Value = mergedXp;
                     big.Tier = 2;
-                    big.transform.localScale = Vector3.one * 0.72f;
+                    big.CachedPos = mergePos;
+                    big.CachedTransform.localScale = Vector3.one * 0.72f;
                     big.SetTint(ColorGemBoss);
                     big.SetJobBobActive(true, new Vector3(mergePos.x, 0.42f, mergePos.z));
-                    if (!_gems.Contains(big)) _gems.Add(big);
+                    TrackGemFast(big);
                 }
             }
         }
@@ -111,12 +140,12 @@ namespace GameCore.Demo.SurvivorIO
             for (int i = _gems.Count - 1; i >= 0; i--)
             {
                 var gem = _gems[i];
-                if (gem == null || !gem.gameObject.activeInHierarchy) { _gems.RemoveAt(i); continue; }
+                if (gem == null || !gem.IsActiveInSim) { RemoveGemSwapBack(i); continue; }
 
-                Vector3 pos = gem.transform.position;
-                Vector3 toPlayer = playerPos - pos;
-                toPlayer.y = 0f;
-                float sqrDist = toPlayer.sqrMagnitude;
+                Vector3 pos = gem.CachedPos;
+                float dx = playerPos.x - pos.x;
+                float dz = playerPos.z - pos.z;
+                float sqrDist = dx * dx + dz * dz;
 
                 if (!gem.IsMagnetized && sqrDist < pullSqr)
                 {
@@ -129,14 +158,20 @@ namespace GameCore.Demo.SurvivorIO
                     gem.MagnetSpeed = Mathf.Min(34f, gem.MagnetSpeed + 28f * dt);
                     float dist = Mathf.Sqrt(sqrDist);
                     if (dist > 0.001f)
-                        gem.transform.position = pos + (toPlayer / dist) * (gem.MagnetSpeed * dt);
+                    {
+                        float step = gem.MagnetSpeed * dt / dist;
+                        pos.x += dx * step;
+                        pos.z += dz * step;
+                        gem.CachedPos = pos;
+                        gem.CachedTransform.position = pos;
+                    }
                 }
-                // Idle bob + spin is now executed in parallel on worker threads via JobBobAndSpinner!
+                // Idle bob + spin runs in parallel on worker threads via JobBobAndSpinner!
 
                 if (sqrDist < 0.92f * 0.92f)
                 {
                     int val = gem.Value;
-                    _gems.RemoveAt(i);
+                    RemoveGemSwapBack(i);
                     _pool.Despawn(gem);
                     GainXp(val);
                     if (_isRunEnded) return;
@@ -186,11 +221,11 @@ namespace GameCore.Demo.SurvivorIO
                     // Suck EVERY XP gem across the entire arena straight to Hero!
                     for (int i = 0; i < _gems.Count; i++)
                     {
-                        if (_gems[i] != null && _gems[i].gameObject.activeInHierarchy)
+                        if (_gems[i] != null && _gems[i].IsActiveInSim)
                         {
                             _gems[i].IsMagnetized = true;
                             _gems[i].MagnetSpeed = 24f;
-                            _gems[i].SetJobBobActive(false, _gems[i].transform.position);
+                            _gems[i].SetJobBobActive(false, _gems[i].CachedPos);
                         }
                     }
                     SpawnExpandingRingVfx(_player.position, 8f, 0.4f, ColorPickupMagnet);
@@ -212,11 +247,11 @@ namespace GameCore.Demo.SurvivorIO
                     for (int i = _enemies.Count - 1; i >= 0; i--)
                     {
                         var e = _enemies[i];
-                        if (e == null || !e.gameObject.activeInHierarchy || e.Hp <= 0) continue;
+                        if (e == null || !e.IsActiveInSim || e.Hp <= 0) continue;
                         if (e.IsBoss)
-                            DamageEnemy(e, Mathf.RoundToInt(e.MaxHp * 0.18f), isCrit: true, e.transform.position);
+                            DamageEnemy(e, Mathf.RoundToInt(e.MaxHp * 0.18f), isCrit: true, e.CachedPos);
                         else
-                            DamageEnemy(e, 9999, isCrit: true, e.transform.position);
+                            DamageEnemy(e, 9999, isCrit: true, e.CachedPos);
                     }
                     break;
 

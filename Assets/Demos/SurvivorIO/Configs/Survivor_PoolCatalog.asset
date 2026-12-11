@@ -14,31 +14,31 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCore.Pooling::GameCore.Pooling.PoolCatalogSO
   Entries:
   - Group: Survivor_Enemies
-    AssetKey: 
+    AssetKey: PF_SurvivorEnemy
     Prefab: {fileID: 7712332615073045901, guid: 63e483b6c093b7941a3b5f5cbf044479, type: 3}
-    PrewarmCount: 32
-    MaxSize: 130
+    PrewarmCount: 200
+    MaxSize: 1250
     LimitMode: 1
     SpreadItemsPerFrame: 0
     SceneBound: 1
   - Group: Survivor_Bullets
-    AssetKey: 
+    AssetKey: PF_SurvivorBullet
     Prefab: {fileID: 8615833094174901298, guid: fd49892d020076342bc660fdc7768f79, type: 3}
-    PrewarmCount: 36
-    MaxSize: 160
+    PrewarmCount: 200
+    MaxSize: 1600
     LimitMode: 1
     SpreadItemsPerFrame: 0
     SceneBound: 1
   - Group: Survivor_EnemyOrbs
-    AssetKey: 
+    AssetKey: PF_EnemyOrb
     Prefab: {fileID: 4800624182839893028, guid: 5358af09a5134974f8f90977617aa486, type: 3}
-    PrewarmCount: 16
-    MaxSize: 60
+    PrewarmCount: 24
+    MaxSize: 120
     LimitMode: 1
     SpreadItemsPerFrame: 0
     SceneBound: 1
   - Group: Survivor_Sawblades
-    AssetKey: 
+    AssetKey: PF_OrbitSawblade
     Prefab: {fileID: 3970748421240930325, guid: 926c57e5e43e90e4bacd97d15a62ae2e, type: 3}
     PrewarmCount: 6
     MaxSize: 8
@@ -46,7 +46,7 @@ MonoBehaviour:
     SpreadItemsPerFrame: 0
     SceneBound: 1
   - Group: Survivor_Vfx
-    AssetKey: 
+    AssetKey: PF_LightningBeam
     Prefab: {fileID: 8429027178693399191, guid: d45df6318d989d6448a60b479ee62e49, type: 3}
     PrewarmCount: 8
     MaxSize: 28
@@ -54,15 +54,15 @@ MonoBehaviour:
     SpreadItemsPerFrame: 0
     SceneBound: 1
   - Group: Survivor_Bullets
-    AssetKey: 
+    AssetKey: PF_Fireball
     Prefab: {fileID: 3295071029827765638, guid: 5bc7f1762dc134a4d91007cf9993c85c, type: 3}
-    PrewarmCount: 8
-    MaxSize: 24
+    PrewarmCount: 48
+    MaxSize: 240
     LimitMode: 1
     SpreadItemsPerFrame: 0
     SceneBound: 1
   - Group: Survivor_Telegraphs
-    AssetKey: 
+    AssetKey: PF_BossTelegraph
     Prefab: {fileID: 5802384367262376599, guid: f22309fff71811a47938aa6c86d7cda4, type: 3}
     PrewarmCount: 2
     MaxSize: 4
@@ -70,15 +70,15 @@ MonoBehaviour:
     SpreadItemsPerFrame: 0
     SceneBound: 1
   - Group: Survivor_XpGems
-    AssetKey: 
+    AssetKey: PF_XpGem
     Prefab: {fileID: 946208301401059987, guid: bb3915940afe54a48b9dedd074247284, type: 3}
-    PrewarmCount: 48
-    MaxSize: 180
+    PrewarmCount: 120
+    MaxSize: 500
     LimitMode: 1
     SpreadItemsPerFrame: 0
     SceneBound: 1
   - Group: Survivor_Pickups
-    AssetKey: 
+    AssetKey: PF_PickupOrb
     Prefab: {fileID: 1967745878375506040, guid: 0acda5407f77b924f83075ec8b8c67c7, type: 3}
     PrewarmCount: 6
     MaxSize: 20
@@ -86,10 +86,10 @@ MonoBehaviour:
     SpreadItemsPerFrame: 0
     SceneBound: 1
   - Group: Survivor_Vfx
-    AssetKey: 
+    AssetKey: PF_HitBurstVfx
     Prefab: {fileID: 6801775056537276297, guid: 6f9b91dfa5754834bbc6c3c2a2e8ab20, type: 3}
-    PrewarmCount: 20
-    MaxSize: 60
+    PrewarmCount: 32
+    MaxSize: 96
     LimitMode: 1
     SpreadItemsPerFrame: 0
     SceneBound: 1

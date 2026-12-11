@@ -58,6 +58,9 @@ namespace GameCore.Demo.SurvivorIO
         private int _vfxSpawnedThisFrame;
         private int _dmgEventsThisFrame;
         private float _gemSfxCooldown;
+        private float _metaDirtyCooldown;
+        private Func<SurvivorMetaSaveData> _metaSaveProvider;
+        private int _tickFrame;
 
         private Transform _player;
         private Camera _topDownCam;
@@ -334,8 +337,10 @@ namespace GameCore.Demo.SurvivorIO
 
             _vfxSpawnedThisFrame = 0;
             _dmgEventsThisFrame = 0;
+            _tickFrame++;
             float dt = Mathf.Min(rawDt, 0.05f);
             if (_gemSfxCooldown > 0f) _gemSfxCooldown -= dt;
+            if (_metaDirtyCooldown > 0f) _metaDirtyCooldown -= dt;
             _state.ElapsedSeconds.Value += dt;
             _damageInvulnTimer = Mathf.Max(0f, _damageInvulnTimer - dt);
             _trauma = Mathf.Max(0f, _trauma - 2.2f * dt);
@@ -413,17 +418,17 @@ namespace GameCore.Demo.SurvivorIO
             for (int i = _enemies.Count - 1; i >= 0; i--)
             {
                 var e = _enemies[i];
-                if (e == null || !e.gameObject.activeInHierarchy || e.Hp <= 0)
+                if (e == null || !e.IsActiveInSim || e.Hp <= 0)
                 {
                     if (e != null && e.ActiveTelegraph != null)
                     {
                         _pool.Despawn(e.ActiveTelegraph);
                         e.ActiveTelegraph = null;
                     }
-                    _enemies.RemoveAt(i);
+                    RemoveEnemySwapBack(i);
                     continue;
                 }
-                _grid.Insert(i, e.transform.position);
+                _grid.Insert(i, e.CachedPos);
             }
         }
 
@@ -466,7 +471,7 @@ namespace GameCore.Demo.SurvivorIO
                 isNewRecord = true;
             }
 
-            MarkMetaDirty();
+            MarkMetaDirty(force: true);
             _autoSave.FlushAllImmediate();
 
             _pause.Acquire(PauseReasonGameOver);
@@ -560,8 +565,9 @@ namespace GameCore.Demo.SurvivorIO
             for (int i = 0; i < _enemies.Count; i++)
             {
                 var e = _enemies[i];
-                if (e == null || !e.gameObject.activeInHierarchy || e.Hp <= 0) continue;
-                float sqr = (e.transform.position - from).sqrMagnitude;
+                if (e == null || !e.IsActiveInSim || e.Hp <= 0) continue;
+                Vector3 d = e.CachedPos - from;
+                float sqr = d.x * d.x + d.z * d.z;
                 if (sqr < bestSqr)
                 {
                     bestSqr = sqr;
@@ -571,9 +577,12 @@ namespace GameCore.Demo.SurvivorIO
             return best;
         }
 
-        private void MarkMetaDirty()
+        private void MarkMetaDirty(bool force = false)
         {
-            _autoSave.MarkDirty("survivor_meta", () => _state.MetaSave, StorageOptions.Secure("Survivor_Meta", compress: true), debounceSeconds: 2.0f);
+            if (!force && _metaDirtyCooldown > 0f) return;
+            _metaDirtyCooldown = 0.5f;
+            _metaSaveProvider ??= () => _state.MetaSave;
+            _autoSave.MarkDirty("survivor_meta", _metaSaveProvider, StorageOptions.Secure("Survivor_Meta", compress: true), debounceSeconds: 2.0f);
         }
 
         // ===========================

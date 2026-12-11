@@ -31,19 +31,27 @@ namespace GameCore.Demo.SurvivorIO
         public Color BaseColor = Color.red;
         public uint GenerationId;
         public int SimIndex = -1;
+        public Vector3 CachedPos;
+        public Quaternion CachedRot = Quaternion.identity;
+        public Transform CachedTransform;
+        public bool IsActiveInSim;
         public SurvivorBossTelegraphVisual ActiveTelegraph;
 
         private Renderer _renderer;
         private MaterialPropertyBlock _mpb;
+        private Color _lastTint;
+        private bool _hasLastTint;
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         public void SetTint(Color color)
         {
+            if (_hasLastTint && _lastTint == color) return;
             if (_renderer == null) _renderer = GetComponentInChildren<Renderer>();
             if (_renderer == null) return;
+            _hasLastTint = true;
+            _lastTint = color;
             _mpb ??= new MaterialPropertyBlock();
-            _renderer.GetPropertyBlock(_mpb);
             _mpb.SetColor(ColorId, color);
             _mpb.SetColor(BaseColorId, color);
             _renderer.SetPropertyBlock(_mpb);
@@ -51,6 +59,10 @@ namespace GameCore.Demo.SurvivorIO
 
         public void OnSpawned()
         {
+            if (CachedTransform == null) CachedTransform = transform;
+            CachedPos = CachedTransform.position;
+            CachedRot = CachedTransform.rotation;
+            IsActiveInSim = true;
             AiState = 0;
             StateTimer = 0f;
             ActionCooldown = 1.2f;
@@ -63,8 +75,8 @@ namespace GameCore.Demo.SurvivorIO
 
         public void OnDespawned()
         {
+            IsActiveInSim = false;
             Hp = 0;
-            SimIndex = -1;
             ActiveTelegraph = null;
             KnockbackVel = Vector3.zero;
         }

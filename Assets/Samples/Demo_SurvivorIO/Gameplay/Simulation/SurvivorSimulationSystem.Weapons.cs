@@ -118,23 +118,22 @@ namespace GameCore.Demo.SurvivorIO
                             if (idx < _enemies.Count)
                             {
                                 var e = _enemies[idx];
-                                if (e != null && e.Hp > 0 && e.SawHitCooldown <= 0f)
+                                if (e != null && e.IsActiveInSim && e.Hp > 0 && e.SawHitCooldown <= 0f)
                                 {
                                     float r = hitRadius + e.ContactRadius;
-                                    Vector3 diff = e.transform.position - bladePos;
-                                    diff.y = 0f;
-                                    if (diff.sqrMagnitude <= r * r)
+                                    float diffX = e.CachedPos.x - bladePos.x;
+                                    float diffZ = e.CachedPos.z - bladePos.z;
+                                    if (diffX * diffX + diffZ * diffZ <= r * r)
                                     {
                                         e.SawHitCooldown = 0.34f;
                                         if (!e.IsBoss)
                                         {
-                                            Vector3 push = (e.transform.position - center);
-                                            push.y = 0f;
+                                            Vector3 push = new Vector3(e.CachedPos.x - center.x, 0f, e.CachedPos.z - center.z);
                                             if (push.sqrMagnitude > 0.001f)
                                                 e.KnockbackVel = push.normalized * 4.5f;
                                         }
                                         bool crit = UnityEngine.Random.value < 0.12f;
-                                        DamageEnemy(e, Mathf.RoundToInt(dmg * (crit ? 1.6f : 1f)), crit, e.transform.position);
+                                        DamageEnemy(e, Mathf.RoundToInt(dmg * (crit ? 1.6f : 1f)), crit, e.CachedPos);
                                     }
                                 }
                             }
@@ -215,12 +214,45 @@ namespace GameCore.Demo.SurvivorIO
         {
             SurvivorEnemyVisual best = null;
             float bestSqr = maxRange * maxRange;
-            for (int i = 0; i < _enemies.Count; i++)
+            // Use SpatialHashGrid2D for short chain jumps (< 8m), stride scan for wide initial strike
+            if (maxRange <= 8f)
+            {
+                int span = Mathf.CeilToInt(maxRange / SpatialHashGrid2D.CellWidth);
+                SpatialHashGrid2D.PosToCell(origin, out int cx, out int cz);
+                for (int dz = -span; dz <= span; dz++)
+                {
+                    for (int dx = -span; dx <= span; dx++)
+                    {
+                        int idx = _grid.GetCellHead(cx + dx, cz + dz);
+                        while (idx >= 0)
+                        {
+                            if (idx < _enemies.Count)
+                            {
+                                var e = _enemies[idx];
+                                if (e != null && e.IsActiveInSim && e.Hp > 0 && !exclude.Contains(e.GenerationId))
+                                {
+                                    float dX = e.CachedPos.x - origin.x;
+                                    float dZ = e.CachedPos.z - origin.z;
+                                    float sqr = dX * dX + dZ * dZ;
+                                    if (sqr < bestSqr) { bestSqr = sqr; best = e; }
+                                }
+                            }
+                            idx = _grid.GetNext(idx);
+                        }
+                    }
+                }
+                return best;
+            }
+
+            int step = _enemies.Count > 120 ? Mathf.Max(1, _enemies.Count / 80) : 1;
+            for (int i = 0; i < _enemies.Count; i += step)
             {
                 var e = _enemies[i];
-                if (e == null || !e.gameObject.activeInHierarchy || e.Hp <= 0) continue;
+                if (e == null || !e.IsActiveInSim || e.Hp <= 0) continue;
                 if (exclude.Contains(e.GenerationId)) continue;
-                float sqr = (e.transform.position - origin).sqrMagnitude;
+                float dX = e.CachedPos.x - origin.x;
+                float dZ = e.CachedPos.z - origin.z;
+                float sqr = dX * dX + dZ * dZ;
                 if (sqr < bestSqr)
                 {
                     bestSqr = sqr;
@@ -282,14 +314,17 @@ namespace GameCore.Demo.SurvivorIO
             int bestNeighbors = -1;
             float maxSqr = maxRange * maxRange;
 
-            int step = _enemies.Count > 45 ? 2 : 1;
+            int step = _enemies.Count > 45 ? Mathf.Max(2, _enemies.Count / 40) : 1;
             for (int i = 0; i < _enemies.Count; i += step)
             {
                 var e = _enemies[i];
-                if (e == null || !e.gameObject.activeInHierarchy || e.Hp <= 0) continue;
-                if ((e.transform.position - origin).sqrMagnitude > maxSqr) continue;
+                if (e == null || !e.IsActiveInSim || e.Hp <= 0) continue;
+                Vector3 ePos = e.CachedPos;
+                float dX = ePos.x - origin.x;
+                float dZ = ePos.z - origin.z;
+                if (dX * dX + dZ * dZ > maxSqr) continue;
 
-                SpatialHashGrid2D.PosToCell(e.transform.position, out int cx, out int cz);
+                SpatialHashGrid2D.PosToCell(ePos, out int cx, out int cz);
                 int count = 0;
                 for (int dz = -1; dz <= 1; dz++)
                 {
@@ -355,21 +390,23 @@ namespace GameCore.Demo.SurvivorIO
             for (int i = _bullets.Count - 1; i >= 0; i--)
             {
                 var b = _bullets[i];
-                if (b == null || !b.gameObject.activeInHierarchy) { RemoveBulletSwapBack(i); continue; }
+                if (b == null || !b.IsActiveInSim) { RemoveBulletSwapBack(i); continue; }
 
                 b.Life -= dt;
-                b.transform.position += b.Velocity * dt;
+                Vector3 pos = b.CachedPos + b.Velocity * dt;
+                b.CachedPos = pos;
+                b.CachedTransform.position = pos;
 
                 if (b.Life <= 0f)
                 {
-                    if (b.IsFireball) DetonateFireball(b.transform.position, b.BlastRadius, b.Damage);
+                    if (b.IsFireball) DetonateFireball(pos, b.BlastRadius, b.Damage);
                     RemoveBulletSwapBack(i);
                     _pool.Despawn(b);
                     continue;
                 }
 
                 bool consumed = false;
-                SpatialHashGrid2D.PosToCell(b.transform.position, out int cx, out int cz);
+                SpatialHashGrid2D.PosToCell(pos, out int cx, out int cz);
                 for (int dz = -1; dz <= 1 && !consumed; dz++)
                 {
                     for (int dx = -1; dx <= 1 && !consumed; dx++)
@@ -381,22 +418,22 @@ namespace GameCore.Demo.SurvivorIO
                             if (idx < _enemies.Count)
                             {
                                 var enemy = _enemies[idx];
-                                if (enemy != null && enemy.gameObject.activeInHierarchy && enemy.Hp > 0 && enemy.GenerationId != b.LastHitGeneration)
+                                if (enemy != null && enemy.IsActiveInSim && enemy.Hp > 0 && enemy.GenerationId != b.LastHitGeneration)
                                 {
                                     float hitRadius = enemy.ContactRadius + (b.IsFireball ? 0.55f : 0.32f);
-                                    Vector3 diff = enemy.transform.position - b.transform.position;
-                                    diff.y = 0f;
-                                    if (diff.sqrMagnitude <= hitRadius * hitRadius)
+                                    float dX = enemy.CachedPos.x - pos.x;
+                                    float dZ = enemy.CachedPos.z - pos.z;
+                                    if (dX * dX + dZ * dZ <= hitRadius * hitRadius)
                                     {
                                         if (b.IsFireball)
                                         {
-                                            DetonateFireball(b.transform.position, b.BlastRadius, b.Damage);
+                                            DetonateFireball(pos, b.BlastRadius, b.Damage);
                                             consumed = true;
                                             break;
                                         }
 
                                         b.LastHitGeneration = enemy.GenerationId;
-                                        DamageEnemy(enemy, b.Damage, b.IsCrit, b.transform.position);
+                                        DamageEnemy(enemy, b.Damage, b.IsCrit, pos);
                                         if (b.PierceLeft > 0)
                                         {
                                             b.PierceLeft--;
