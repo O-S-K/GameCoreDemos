@@ -66,6 +66,9 @@ namespace GameCore.Demo.Quest
             view._buttonImage = view._button.GetComponent<Image>();
             Set((RectTransform)view._button.transform, new Vector2(0.66f, 0f), new Vector2(1f, 0f), new Vector2(10f, 20f), new Vector2(-24f, 92f));
             view._button.onClick.AddListener(() => onButton(view));
+#if GAMECORE_TUTORIAL
+            view._button.gameObject.AddComponent<GameCore.Tutorials.TutorialAnchor>().SetId("quest.button." + questId);
+#endif
             return view;
         }
 

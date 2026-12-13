@@ -166,6 +166,13 @@ namespace GameCore.Demos.Editor
             if (GUILayout.Button("New week", GUILayout.Height(24f))) quests.ForceReset(includeWeekly: true);
             EditorGUILayout.EndHorizontal();
 
+            using (new EditorGUI.DisabledScope(!QuestDemoBootstrapper.HasTutorial))
+            {
+                if (GUILayout.Button(new GUIContent(QuestDemoBootstrapper.HasTutorial ? "Replay quest tutorial" : "Replay quest tutorial (needs com.gamecore.tutorial)",
+                        "Plays the first-session tutorial again (GameCore Tutorial package)."), GUILayout.Height(24f)))
+                    QuestDemoBootstrapper.ReplayTutorial();
+            }
+
             GameCoreDashboardStyles.EndCard();
         }
 

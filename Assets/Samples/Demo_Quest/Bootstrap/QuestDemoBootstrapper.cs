@@ -8,6 +8,9 @@ using UnityEngine.EventSystems;
 #if GAMECORE_UIPARTICLE
 using GameCore.UIParticles;
 #endif
+#if GAMECORE_TUTORIAL
+using GameCore.Tutorials;
+#endif
 
 namespace GameCore.Demo.Quest
 {
@@ -25,6 +28,9 @@ namespace GameCore.Demo.Quest
 #if GAMECORE_UIPARTICLE
         [SerializeField] private UIParticleFxSettings _fxSettings;
 #endif
+#if GAMECORE_TUTORIAL
+        [SerializeField] private TutorialSettings _tutorialSettings;
+#endif
 
         public QuestScreenView Screen { get; private set; }
 
@@ -34,6 +40,10 @@ namespace GameCore.Demo.Quest
             container.Install(new StorageModuleInstaller(encryptionPassphrase: LocalSaveKey));
 #if GAMECORE_UIPARTICLE
             container.Install(new UIParticleModuleInstaller(_fxSettings));
+#endif
+#if GAMECORE_TUTORIAL
+            // Tutorial progress is saved through the same IStorageService as the quests.
+            container.Install(new TutorialModuleInstaller(_tutorialSettings));
 #endif
             container.RegisterSingleton<IQuestService>(c =>
             {
@@ -50,9 +60,33 @@ namespace GameCore.Demo.Quest
 #if GAMECORE_UIPARTICLE
             if (Core.TryGet<IUIParticleFx>(out var particleFx)) fx = particleFx;
 #endif
-            Screen = QuestScreenView.Build(Core.Get<IQuestService>(), _cardLook, fx);
+            var quests = Core.Get<IQuestService>();
+            Screen = QuestScreenView.Build(quests, _cardLook, fx);
+#if GAMECORE_TUTORIAL
+            QuestTutorial.RegisterConditions(quests);
+            Core.Get<ITutorialService>().Prewarm();
+            QuestTutorial.Play(); // first session only (completion is saved)
+#endif
             return UniTask.CompletedTask;
         }
+
+        /// <summary>Replays the quest tutorial (Hub button). False when com.gamecore.tutorial is not installed or not in Play Mode.</summary>
+        public static bool ReplayTutorial()
+        {
+#if GAMECORE_TUTORIAL
+            return Application.isPlaying && Core.IsReady && QuestTutorial.Play(force: true);
+#else
+            return false;
+#endif
+        }
+
+        /// <summary>True when com.gamecore.tutorial is installed (the demo then shows its first-session tutorial).</summary>
+        public static bool HasTutorial =>
+#if GAMECORE_TUTORIAL
+            true;
+#else
+            false;
+#endif
 
         private static void EnsureEventSystem()
         {

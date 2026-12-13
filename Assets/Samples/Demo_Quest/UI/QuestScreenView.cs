@@ -105,6 +105,7 @@ namespace GameCore.Demo.Quest
             icon.preserveAspect = true;
             QuestUIKit.Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(46f, 0f), new Vector2(70f, 70f));
             _walletIcon = icon.rectTransform;
+            AnchorFor(pill.gameObject, "quest.wallet");
             _wallet = QuestUIKit.Label("Coins", pill.transform, "", 44, new Color(1f, 0.9f, 0.5f), TextAnchor.MiddleRight, FontStyle.Bold);
             QuestUIKit.Stretch(_wallet.rectTransform, 90, 0, 26, 0);
 #if GAMECORE_UIPARTICLE
@@ -133,6 +134,7 @@ namespace GameCore.Demo.Quest
                 var badgeText = QuestUIKit.Label("Count", badge.transform, "", 26, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
                 QuestUIKit.Stretch(badgeText.rectTransform);
                 _tabs[c] = (btn.GetComponent<Image>(), label, badgeText);
+                AnchorFor(btn.gameObject, "quest.tab." + c.ToString().ToLowerInvariant());
             }
 
             _timer = QuestUIKit.Label("ResetTimer", column, "", 28, new Color(0.7f, 0.75f, 0.88f), TextAnchor.MiddleCenter);
@@ -180,7 +182,7 @@ namespace GameCore.Demo.Quest
             gl.childAlignment = TextAnchor.MiddleCenter;
 
             var sim = new Color(0.23f, 0.29f, 0.45f);
-            AddSim(grid, "Win match", sim, () => Report(QuestTriggers.MatchWin, 1, "Match won"));
+            AnchorFor(AddSim(grid, "Win match", sim, () => Report(QuestTriggers.MatchWin, 1, "Match won")).gameObject, "quest.sim.win");
             AddSim(grid, "+10 gems", sim, () => Report(QuestTriggers.GemsCollected, 10, "+10 gems"));
             AddSim(grid, "Watch ad", sim, () => Report(QuestTriggers.AdWatched, 1, "Ad watched"));
             AddSim(grid, "Level up", sim, () => Report(QuestTriggers.LevelUp, 1, "Level up!"));
@@ -188,10 +190,19 @@ namespace GameCore.Demo.Quest
             AddSim(grid, "Reset save", new Color(0.5f, 0.24f, 0.28f), ResetSave);
         }
 
-        private static void AddSim(RectTransform grid, string label, Color color, Action onClick)
+        private static Button AddSim(RectTransform grid, string label, Color color, Action onClick)
         {
             var b = QuestUIKit.Button(label, grid, label, color, 32, out _);
             b.onClick.AddListener(() => onClick());
+            return b;
+        }
+
+        /// <summary>Names a UI element for the tutorial (only when com.gamecore.tutorial is installed).</summary>
+        private static void AnchorFor(GameObject go, string id)
+        {
+#if GAMECORE_TUTORIAL
+            go.AddComponent<GameCore.Tutorials.TutorialAnchor>().SetId(id);
+#endif
         }
 
         // ------------------------------------------------------------------ behaviour
@@ -297,6 +308,9 @@ namespace GameCore.Demo.Quest
             _fx?.ClearAll();
 #endif
             _quests.ResetAll();
+#if GAMECORE_TUTORIAL
+            QuestTutorial.ResetProgress(); // a fresh save is a new player: show the tutorial again next launch
+#endif
 #if GAMECORE_UIPARTICLE
             if (_counter != null) _counter.SetValue(_quests.Coins);
 #endif

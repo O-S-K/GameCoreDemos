@@ -1,0 +1,24 @@
+{
+  "name": "GameCore.Demo.Quest.PlayTests",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "GameCore.Core",
+    "GameCore.Modules",
+    "GameCore.Demo.Quest",
+    "GameCore.Tutorial",
+    "UniTask",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS", "GAMECORE_TUTORIAL"],
+  "versionDefines": [
+    { "name": "com.gamecore.tutorial", "expression": "", "define": "GAMECORE_TUTORIAL" }
+  ],
+  "noEngineReferences": false
+}

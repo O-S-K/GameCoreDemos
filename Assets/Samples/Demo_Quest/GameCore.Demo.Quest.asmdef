@@ -6,7 +6,8 @@
     "GameCore.Modules",
     "UniTask",
     "UnityEngine.UI",
-    "GameCore.UIParticle"
+    "GameCore.UIParticle",
+    "GameCore.Tutorial"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
@@ -20,6 +21,11 @@
       "name": "com.gamecore.uiparticle",
       "expression": "",
       "define": "GAMECORE_UIPARTICLE"
+    },
+    {
+      "name": "com.gamecore.tutorial",
+      "expression": "",
+      "define": "GAMECORE_TUTORIAL"
     }
   ],
   "noEngineReferences": false
