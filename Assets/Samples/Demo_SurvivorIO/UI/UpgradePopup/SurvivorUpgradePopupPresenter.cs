@@ -45,6 +45,9 @@ namespace GameCore.Demo.SurvivorIO
             RefreshView();
             View.OnCardSelected += HandleCardSelected;
             View.OnRerollClicked += HandleReroll;
+#if GAMECORE_UIPARTICLE
+            SurvivorLevelUpFx.Play(View.transform as UnityEngine.RectTransform);
+#endif
             return UniTask.CompletedTask;
         }
 

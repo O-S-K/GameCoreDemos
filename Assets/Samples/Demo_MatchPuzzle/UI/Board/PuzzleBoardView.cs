@@ -61,6 +61,11 @@ namespace GameCore.Demo.MatchPuzzle
         [SerializeField] private Text _extraMovesCountText;
 
         [Header("Board & VFX Containers")]
+        /// <summary>The HUD coin counter (target for coin particles).</summary>
+        public RectTransform CoinsTextRect => _coinsText != null ? _coinsText.rectTransform : null;
+        /// <summary>The tile grid container.</summary>
+        public RectTransform BoardContainerRect => _boardContainer;
+
         [SerializeField] private RectTransform _boardFrame;
         [SerializeField] private RectTransform _boardContainer;
         [SerializeField] private RectTransform _floatingBannerRoot;

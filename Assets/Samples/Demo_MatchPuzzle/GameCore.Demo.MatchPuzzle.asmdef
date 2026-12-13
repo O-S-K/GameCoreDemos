@@ -7,7 +7,8 @@
     "GameCore.Security",
     "UniTask",
     "Unity.Addressables",
-    "Unity.ResourceManager"
+    "Unity.ResourceManager",
+    "GameCore.UIParticle"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
@@ -21,6 +22,11 @@
       "name": "com.gamecore.security",
       "expression": "",
       "define": "GAMECORE_SECURITY"
+    },
+    {
+      "name": "com.gamecore.uiparticle",
+      "expression": "",
+      "define": "GAMECORE_UIPARTICLE"
     }
   ],
   "noEngineReferences": false

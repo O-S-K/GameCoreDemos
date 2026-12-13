@@ -118,8 +118,32 @@ namespace GameCore.Demo.MatchPuzzle
             View.OnAutoPlayToggled += HandleAutoPlayToggled;
 
             HandleBoardRefresh();
+            SetUpParticleFx();
             return UniTask.CompletedTask;
         }
+
+#if GAMECORE_UIPARTICLE
+        private PuzzleParticleFx _particleFx;
+        private int _lastCoins;
+
+        // Coins fly into the HUD counter whenever coins are earned (level win, milestone chest); combos of 3+ spark.
+        private void SetUpParticleFx()
+        {
+            if (_particleFx == null)
+                _particleFx = PuzzleParticleFx.Create((RectTransform)View.transform, View.CoinsTextRect, View.BoardContainerRect);
+
+            _lastCoins = _state.Coins.Value;
+            Subscriptions.Add(_state.Coins.Subscribe(coins =>
+            {
+                int gained = coins - _lastCoins;
+                _lastCoins = coins;
+                if (gained > 0) _particleFx.PlayCoins(gained);
+            }));
+            Subscriptions.Add(_bus.Subscribe<PuzzleMatchClearedEvent>(e => _particleFx.PlayCombo(e.Combo)));
+        }
+#else
+        private void SetUpParticleFx() { }
+#endif
 
         protected override void OnClose()
         {
