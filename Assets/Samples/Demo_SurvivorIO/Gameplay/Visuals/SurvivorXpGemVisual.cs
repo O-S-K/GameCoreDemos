@@ -17,7 +17,7 @@ namespace GameCore.Demo.SurvivorIO
         public void SetJobBobActive(bool active, Vector3 basePos)
         {
             if (_jobBob == null)
-                _jobBob = GetComponent<JobBobAndSpinner>() ?? gameObject.AddComponent<JobBobAndSpinner>();
+                _jobBob = TryGetComponent(out JobBobAndSpinner existing) ? existing : gameObject.AddComponent<JobBobAndSpinner>(); // GetComponent + ?? never adds in the Editor (fake null)
 
             if (_jobBob.enabled != active)
                 _jobBob.enabled = active;
