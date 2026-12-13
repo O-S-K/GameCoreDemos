@@ -1,0 +1,26 @@
+{
+  "name": "GameCore.Demo.Quest",
+  "rootNamespace": "GameCore.Demo.Quest",
+  "references": [
+    "GameCore.Core",
+    "GameCore.Modules",
+    "UniTask",
+    "UnityEngine.UI",
+    "GameCore.UIParticle"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "com.gamecore.uiparticle",
+      "expression": "",
+      "define": "GAMECORE_UIPARTICLE"
+    }
+  ],
+  "noEngineReferences": false
+}

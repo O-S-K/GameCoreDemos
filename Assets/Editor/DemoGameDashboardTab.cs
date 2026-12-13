@@ -3,6 +3,7 @@ using System.IO;
 using Cysharp.Threading.Tasks;
 using GameCore.Abstractions;
 using GameCore.Demo.MatchPuzzle;
+using GameCore.Demo.Quest;
 using GameCore.Editor.Dashboard;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -31,12 +32,16 @@ namespace GameCore.Demos.Editor
         {
             GameCoreDashboardStyles.BeginCard(
                 "Quick Demo Scene Switcher",
-                "Open any of the 3 reference demos built on GameCoreFramework + Security + Debug + UIAnimation.");
+                "Open any of the 4 reference demos built on GameCoreFramework + Security + Debug + UIAnimation + UIParticle.");
 
             EditorGUILayout.BeginHorizontal();
             DrawOpenSceneButton("Demo 1: FPS Arena", "Assets/Scenes/Demo1_FPSArena.unity");
             DrawOpenSceneButton("Demo 2: Survivor.io", "Assets/Scenes/Demo2_SurvivorIO.unity");
             DrawOpenSceneButton("Demo 3: Match-3 Puzzle", "Assets/Scenes/Demo3_MatchPuzzle.unity");
+            if (File.Exists(QuestSceneBuilder.ScenePath))
+                DrawOpenSceneButton("Demo 4: Quests", QuestSceneBuilder.ScenePath);
+            else if (GUILayout.Button(new GUIContent("Demo 4: Quests (Build)", "Creates the quest settings assets and Demo4_Quest.unity"), GUILayout.Height(28f)))
+                QuestSceneBuilder.BuildAllAssetsAndScene();
             EditorGUILayout.EndHorizontal();
 
             EditorGUILayout.Space(4f);
@@ -47,6 +52,7 @@ namespace GameCore.Demos.Editor
 
             DrawLiveABVariantCard();
             DrawLiveBootReportCard();
+            DrawLiveQuestCard();
 
             GameCoreDashboardStyles.BeginCard(
                 "Project Shortcuts",
@@ -122,6 +128,43 @@ namespace GameCore.Demos.Editor
             {
                 EditorGUILayout.HelpBox(report.ToSummaryString(), report.HasWarnings ? MessageType.Warning : MessageType.Info);
             }
+
+            GameCoreDashboardStyles.EndCard();
+        }
+
+        private static void DrawLiveQuestCard()
+        {
+            GameCoreDashboardStyles.BeginCard(
+                "Live Quest Tester (Demo 4)",
+                "Quests and the screen's look are edited on the page GAME > Quest (two [GameCoreSettings(\"Game/Quest\")] assets). In Play Mode, push progress from here.");
+
+            if (!Application.isPlaying || !Core.IsReady || !Core.TryGet<IQuestService>(out var quests))
+            {
+                EditorGUILayout.HelpBox("Enter Play Mode in Demo4_Quest to report triggers and watch quests complete live.", MessageType.Info);
+                GameCoreDashboardStyles.EndCard();
+                return;
+            }
+
+            EditorGUILayout.LabelField("Coins", quests.Coins.ToString("N0"), EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Ready to claim", quests.ClaimableCount.ToString());
+            foreach (var def in quests.Definitions)
+            {
+                if (def == null) continue;
+                var q = quests.Get(def.Id);
+                string state = q.Claimed ? "claimed" : (q.CanClaim ? "READY" : $"{q.Progress}/{def.Goal}");
+                EditorGUILayout.BeginHorizontal();
+                EditorGUILayout.LabelField($"[{def.Category}] {def.Title}", state);
+                using (new EditorGUI.DisabledScope(q.Claimed || q.IsComplete))
+                    if (GUILayout.Button("Complete", GUILayout.Width(80f))) quests.Report(def.Trigger, def.Goal - q.Progress);
+                EditorGUILayout.EndHorizontal();
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Win match", GUILayout.Height(24f))) quests.Report(QuestTriggers.MatchWin);
+            if (GUILayout.Button("+10 gems", GUILayout.Height(24f))) quests.Report(QuestTriggers.GemsCollected, 10);
+            if (GUILayout.Button("New day", GUILayout.Height(24f))) quests.ForceReset(includeWeekly: false);
+            if (GUILayout.Button("New week", GUILayout.Height(24f))) quests.ForceReset(includeWeekly: true);
+            EditorGUILayout.EndHorizontal();
 
             GameCoreDashboardStyles.EndCard();
         }
