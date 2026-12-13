@@ -32,38 +32,60 @@
       "hash": "a77a1b4a89824fb6df293099de3060daf2a432c1"
     },
     "com.gamecore.debug": {
-      "version": "file:G:/Work/Projects/GameCoreDebug",
+      "version": "https://github.com/O-S-K/GameCoreDebug.git",
       "depth": 0,
-      "source": "local",
+      "source": "git",
       "dependencies": {
-        "com.gamecore.framework": "1.0.0"
-      }
+        "com.gamecore.framework": "0.9.0",
+        "com.unity.modules.screencapture": "1.0.0"
+      },
+      "hash": "e993f522827eaf6db0810f9957fd652e7fcb312b"
     },
     "com.gamecore.framework": {
-      "version": "file:G:/Work/Projects/GameCoreFramework",
+      "version": "https://github.com/O-S-K/GameCoreFramework.git",
       "depth": 0,
-      "source": "local",
+      "source": "git",
       "dependencies": {
-        "com.unity.addressables": "1.21.19",
         "com.unity.nuget.newtonsoft-json": "3.2.1"
-      }
+      },
+      "hash": "3d08136518276ce8279551d4f6b638ca85d33e6f"
     },
     "com.gamecore.security": {
-      "version": "file:G:/Work/Projects/GameCoreSecurity",
+      "version": "https://github.com/O-S-K/GameCoreSecurity.git",
       "depth": 0,
-      "source": "local",
+      "source": "git",
       "dependencies": {
-        "com.gamecore.framework": "1.0.0",
+        "com.gamecore.framework": "0.9.0",
         "com.unity.addressables": "2.0.0"
-      }
+      },
+      "hash": "d74b5c1af12fe550e79f2e58386bc4cc02ac4f1b"
+    },
+    "com.gamecore.tutorial": {
+      "version": "https://github.com/O-S-K/GameCoreTutorial.git",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.ugui": "1.0.0"
+      },
+      "hash": "363a743f4afb40939aeb37920dcbe4e9329fcec4"
     },
     "com.gamecore.uianimation": {
-      "version": "file:G:/Work/Projects/GameCoreUIAnimation",
+      "version": "https://github.com/O-S-K/GameCoreUIAnimation.git",
       "depth": 0,
-      "source": "local",
+      "source": "git",
       "dependencies": {
-        "com.gamecore.framework": "1.0.0"
-      }
+        "com.gamecore.framework": "0.9.0"
+      },
+      "hash": "db02cd3f15c3e819e82c298fd760c56b46085778"
+    },
+    "com.gamecore.uiparticle": {
+      "version": "https://github.com/O-S-K/GameCoreUIParticle.git",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.ugui": "1.0.0"
+      },
+      "hash": "03237f9cddd7819ad6220adb8d55da3f2db15ff1"
     },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
