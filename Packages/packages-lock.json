@@ -39,7 +39,7 @@
         "com.gamecore.framework": "0.9.0",
         "com.unity.modules.screencapture": "1.0.0"
       },
-      "hash": "e993f522827eaf6db0810f9957fd652e7fcb312b"
+      "hash": "11a93f9c65aa1a9772a407ef9133a8090b530052"
     },
     "com.gamecore.framework": {
       "version": "https://github.com/O-S-K/GameCoreFramework.git",
@@ -76,7 +76,7 @@
       "dependencies": {
         "com.gamecore.framework": "0.9.0"
       },
-      "hash": "db02cd3f15c3e819e82c298fd760c56b46085778"
+      "hash": "8b89527674e1a2921582066813c66eb60282602a"
     },
     "com.gamecore.uiparticle": {
       "version": "https://github.com/O-S-K/GameCoreUIParticle.git",
