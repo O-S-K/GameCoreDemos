@@ -22,6 +22,12 @@
   "defineConstraints": [
     "UNITY_INCLUDE_TESTS"
   ],
-  "versionDefines": [],
+  "versionDefines": [
+    {
+      "name": "com.gamecore.security",
+      "expression": "",
+      "define": "GAMECORE_SECURITY"
+    }
+  ],
   "noEngineReferences": false
 }

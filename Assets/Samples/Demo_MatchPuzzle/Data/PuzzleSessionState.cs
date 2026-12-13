@@ -1,6 +1,8 @@
 using System;
 using GameCore.Kernel;
+#if GAMECORE_SECURITY
 using GameCore.Security;
+#endif
 
 namespace GameCore.Demo.MatchPuzzle
 {
@@ -51,13 +53,15 @@ namespace GameCore.Demo.MatchPuzzle
         public int HintR2 = -1;
         public int HintC2 = -1;
 
-        // Memory-protected mirrors (defeat GameGuardian / Cheat Engine RAM scanners)
-        public ProtectedInt SecureCoins = 150;
-        public ProtectedInt SecureScore = 0;
-        public ProtectedInt SecureMovesLeft = 15;
         public bool SecurityTamperDetected;
 
         private readonly SubscriptionBag _securitySubs = new();
+
+#if GAMECORE_SECURITY
+        // Memory-protected mirrors (defeat GameGuardian / Cheat Engine RAM scanners). Only with com.gamecore.security installed.
+        public ProtectedInt SecureCoins = 150;
+        public ProtectedInt SecureScore = 0;
+        public ProtectedInt SecureMovesLeft = 15;
 
         public PuzzleSessionState()
         {
@@ -75,6 +79,10 @@ namespace GameCore.Demo.MatchPuzzle
                 SecurityTamperDetected = true;
             return intact;
         }
+#else
+        /// <summary>Without com.gamecore.security there are no protected mirrors to compare, so nothing can be detected.</summary>
+        public bool VerifyEconomyIntegrity() => true;
+#endif
 
         public void SyncInventoryFromSave()
         {

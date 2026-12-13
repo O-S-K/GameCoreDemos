@@ -6,7 +6,9 @@ using GameCore.Demo.FPSArena;
 using GameCore.Demo.MatchPuzzle;
 using GameCore.Demo.SurvivorIO;
 using GameCore.Kernel;
+#if GAMECORE_SECURITY
 using GameCore.Security;
+#endif
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -261,13 +263,15 @@ namespace GameCore.Demo.PlayModeTests
 
             // Verify Encrypted+Compressed AutoSave & GameCore.Security integration on Demo 3 Puzzle
             Assert.IsTrue(state.VerifyEconomyIntegrity(), "ProtectedInt mirrors should match PuzzleSessionState values.");
+            Assert.IsFalse(state.SecurityTamperDetected);
+#if GAMECORE_SECURITY
             Assert.AreEqual(state.Score.Value, (int)state.SecureScore);
             Assert.AreEqual(state.Coins.Value, (int)state.SecureCoins);
-            Assert.IsFalse(state.SecurityTamperDetected);
             Assert.IsTrue(AppIntegrityGuard.IsPackageValid(), "AppIntegrityGuard should pass for valid package.");
             var secCfg = GameCoreSecurityConfigSO.LoadActive();
             Assert.IsNotNull(secCfg, "GameCoreSecurityConfig.asset should be generated in Resources.");
             Assert.IsTrue(secCfg.HasCustomKey, "Security config should have a generated 32-byte custom key.");
+#endif
 
             controller.SaveWinProgress(1, 3);
             root.Resolve<IAutoSaveService>().FlushAllImmediate();

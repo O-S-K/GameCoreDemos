@@ -16,6 +16,12 @@
   "precompiledReferences": [],
   "autoReferenced": true,
   "defineConstraints": [],
-  "versionDefines": [],
+  "versionDefines": [
+    {
+      "name": "com.gamecore.security",
+      "expression": "",
+      "define": "GAMECORE_SECURITY"
+    }
+  ],
   "noEngineReferences": false
 }

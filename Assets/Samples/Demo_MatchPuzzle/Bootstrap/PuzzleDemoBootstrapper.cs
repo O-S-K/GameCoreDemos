@@ -10,7 +10,9 @@ using GameCore.Kernel;
 using GameCore.Performance;
 using GameCore.Pooling;
 using GameCore.Scene;
+#if GAMECORE_SECURITY
 using GameCore.Security;
+#endif
 using GameCore.Storage;
 using GameCore.UI;
 using UnityEngine;
@@ -43,7 +45,12 @@ namespace GameCore.Demo.MatchPuzzle
         private AudioLibrarySO _runtimeAudioLib;
         private GameObject _resolvedBurstVfxPrefab;
         private GameObject _resolvedFloatingBannerPrefab;
+#if GAMECORE_SECURITY
         private Action<SecurityViolationInfo> _securityHandler;
+#else
+        // GameCore.Security (com.gamecore.security) is optional: without it the demo uses a fixed local save key and skips integrity checks.
+        private const string FallbackSaveKey = "GameCore.Demo.MatchPuzzle.LocalSaveKey";
+#endif
 
         public static BootReport LastBootReport { get; private set; }
 
@@ -86,7 +93,11 @@ namespace GameCore.Demo.MatchPuzzle
                 container
                     .Install(new AssetsModuleInstaller(useAddressables: false))
                     .Install(new PoolingModuleInstaller(_poolCatalog))
+#if GAMECORE_SECURITY
                     .Install(new StorageModuleInstaller(encryptionPassphrase: GameCoreSecurityConfigSO.ResolveActiveBundleKey()))
+#else
+                    .Install(new StorageModuleInstaller(encryptionPassphrase: FallbackSaveKey))
+#endif
                     .Install(new SceneModuleInstaller(useAddressables: false))
                     .Install(new UIModuleInstaller(uiCatalog, UIRootConfig.PortraitOverlay, GameCoreRoot.ResolveTransition(new CanvasGroupFadeTransition(0.12f))))
                     .Install(new AudioModuleInstaller(audioLib))
@@ -154,6 +165,7 @@ namespace GameCore.Demo.MatchPuzzle
                     state.SyncInventoryFromSave();
                 }, weight: 2f, maxRetries: 1, timeoutSeconds: 5f, isOptional: false)
                 .AddParallel("ParallelStartupChecks",
+#if GAMECORE_SECURITY
                     new DelegateBootStep("SecurityIntegrity", (_, token) =>
                     {
                         _securityHandler = info =>
@@ -165,6 +177,7 @@ namespace GameCore.Demo.MatchPuzzle
                         AppIntegrityGuard.VerifyPackageOnBoot(ct: token);
                         return UniTask.CompletedTask;
                     }, weight: 1f, timeoutSeconds: 2f, isOptional: true),
+#endif
                     new DelegateBootStep("ExternalSdkHookSlot", (_, __) =>
                     {
                         // Plug your own Studio SDK init here with timeoutSeconds + isOptional: true
@@ -239,11 +252,13 @@ namespace GameCore.Demo.MatchPuzzle
 
         protected override void OnDestroy()
         {
+#if GAMECORE_SECURITY
             if (_securityHandler != null)
             {
                 SecurityEvents.OnViolationDetected -= _securityHandler;
                 _securityHandler = null;
             }
+#endif
             base.OnDestroy();
             for (int i = 0; i < _runtimeTemplates.Count; i++)
             {
