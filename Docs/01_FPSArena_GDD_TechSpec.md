@@ -1,18 +1,20 @@
 # GAME DESIGN DOCUMENT & TECHNICAL ARCHITECTURE SPECIFICATION
-## DEMO 1: TACTICAL FPS ARENA — *VANGUARD PROTOCOL* (BẮN SÚNG FPS ĐỐI KHÁNG)
+## DEMO 1: TACTICAL FPS ARENA — *VANGUARD PROTOCOL* (COMPETITIVE FPS SHOOTER)
 
-| Thuộc tính Tài liệu | Chi tiết |
+**English** · [Tiếng Việt](01_FPSArena_GDD_TechSpec.vi.md)
+
+| Document Attribute | Details |
 | :--- | :--- |
-| **Mã Dự án** | `GC-DEMO-01-FPS` |
-| **Nền tảng Framework** | `GameCoreFramework` (Unity 2022.3 LTS+, URP, UniTask, Addressables, Newtonsoft.Json) |
-| **Assembly đích** | `GameCore.Demo.FPSArena` (`Assets/Samples/Demo_FPSArena/`) |
-| **Scene mục tiêu** | `Assets/Scenes/Demo1_FPSArena.unity` (hỗ trợ Boot độc lập hoặc qua `AppBootstrapper`) |
-| **Phiên bản Spec** | `v2.0 — Studio Production Specification` |
-| **Đối tượng sử dụng** | Gameplay Programmer, AI Engineer, Technical Artist, UI/UX Engineer, QA Automation |
+| **Project Code** | `GC-DEMO-01-FPS` |
+| **Framework Foundation** | `GameCoreFramework` (Unity 2022.3 LTS+, URP, UniTask, Addressables, Newtonsoft.Json) |
+| **Target Assembly** | `GameCore.Demo.FPSArena` (`Assets/Samples/Demo_FPSArena/`) |
+| **Target Scene** | `Assets/Scenes/Demo1_FPSArena.unity` (supports booting standalone or through `AppBootstrapper`) |
+| **Spec Version** | `v2.0 — Studio Production Specification` |
+| **Intended Audience** | Gameplay Programmer, AI Engineer, Technical Artist, UI/UX Engineer, QA Automation |
 
 ---
 
-## MỤC LỤC
+## TABLE OF CONTENTS
 1. [Executive Overview & Pillar Goals](#1-executive-overview--pillar-goals)
 2. [Core Architecture & Module Mapping](#2-core-architecture--module-mapping)
 3. [Arena Level Design, Lighting, Materials & Visual Asset Spec](#3-arena-level-design-lighting-materials--visual-asset-spec)
@@ -30,40 +32,40 @@
 
 ## 1. Executive Overview & Pillar Goals
 
-### 1.1. Tầm nhìn Sản phẩm (Product Vision)
-**Tactical FPS Arena (*Vanguard Protocol*)** là bản demo chuẩn mực thương mại minh họa cách xây dựng một tựa game bắn súng góc nhìn thứ nhất chiến thuật theo vòng đấu (Round-based Tactical Arena Shooter) hoàn toàn trên nền tảng `GameCoreFramework`. Người chơi (1 Player) phối hợp hoặc đối đầu đơn độc với đội hình AI Bot chiến thuật (1v4 Tactical Squad hoặc 3v3 Mixed Bot Squad) trong đấu trường kín nhịp độ nhanh, đòi hỏi kiểm soát độ giật (recoil control), chọn góc ngắm (angle holding), quản lý kinh tế vũ khí (loadout economy), và định vị âm thanh không gian 3D.
+### 1.1. Product Vision
+**Tactical FPS Arena (*Vanguard Protocol*)** is a commercial-grade reference demo showing how to build a round-based tactical first-person shooter (Round-based Tactical Arena Shooter) entirely on `GameCoreFramework`. The player (1 Player) fights alongside or single-handedly against a squad of tactical AI bots (1v4 Tactical Squad or 3v3 Mixed Bot Squad) in a fast-paced enclosed arena that demands recoil control, angle holding, loadout economy management, and 3D spatial audio positioning.
 
-### 1.2. Bốn Trụ cột Thiết kế (Design Pillars)
-1. **Crisp Tactical Gunplay (Cảm giác bắn sắc bén)**: Độ trễ đầu vào tối thiểu (Hitscan tức thời kết hợp Pooled Tracer visual), độ giật có quy luật phục hồi đàn hồi, phản hồi đa giác quan (Dynamic Crosshair, Hitmarker, Headshot Ding 2.0x, Muzzle Flash, Camera Kick).
-2. **Readable Tactical Space (Không gian chiến thuật rõ ràng)**: Bản đồ 3 làn (3-lane Arena) với độ tương phản silhouette cao giữa nhân vật/AI và môi trường, khoảng cách giao tranh được tính toán cho từng dòng súng (CQB, Mid-range, Long sightline).
-3. **Intelligent Pure-C# AI Squad (AI chiến thuật thuần C#)**: Bot không chạy `MonoBehaviour.Update()` rời rạc mà được điều phối tập trung trong `FpsBotBrainSystem : ITickable`, có tầm nhìn raycast, độ trễ phản xạ, biết tìm vật che chắn (TakeCover), né đạn ngang (Strafe), và thay đạn an toàn.
-4. **Zero-GC, Leak-Free Production Architecture**: Khai thác toàn diện 8 module của `GameCoreFramework` theo quy tắc dependency nghiêm ngặt, 0 Byte GC allocation trong vòng lặp bắn/AI mỗi frame, và tự động dọn sạch tài nguyên khi chuyển Scene.
+### 1.2. Four Design Pillars
+1. **Crisp Tactical Gunplay**: Minimal input latency (instant hitscan combined with a pooled tracer visual), patterned recoil with spring recovery, and multi-sensory feedback (Dynamic Crosshair, Hitmarker, Headshot Ding 2.0x, Muzzle Flash, Camera Kick).
+2. **Readable Tactical Space**: A 3-lane map (3-lane Arena) with high silhouette contrast between characters/AI and the environment, and engagement distances calculated for each weapon class (CQB, Mid-range, Long sightline).
+3. **Intelligent Pure-C# AI Squad**: Bots do not run scattered `MonoBehaviour.Update()` calls; they are coordinated centrally in `FpsBotBrainSystem : ITickable`, with raycast vision, reaction delay, and the ability to find cover (TakeCover), dodge sideways (Strafe), and reload safely.
+4. **Zero-GC, Leak-Free Production Architecture**: Makes full use of the 8 modules of `GameCoreFramework` under strict dependency rules, with 0 bytes of GC allocation per frame in the firing/AI loops and automatic resource cleanup on scene changes.
 
-### 1.3. Vòng lặp Lối chơi Cốt lõi (Core Gameplay Loop)
-- **Micro Loop (2–15 giây)**: Quan sát radar & âm thanh 3D → Giữ góc/Di chuyển chiến thuật → Khai hỏa & kiểm soát Recoil/Spread → Hạ gục (Hitmarker/Killfeed) → Nạp đạn/Đổi vị trí.
-- **Meso Loop (60–90 giây/Round)**: `BuyPhase` (mua súng & giáp bằng Credit) → `CombatRound` (tiêu diệt toàn bộ đội AI hoặc hết giờ) → `SlowMoKillcam` (hạ gục quyết định ở `TimeScale = 0.25x`) → `RoundEnd` (cộng thưởng thắng/thua & streak).
-- **Macro Loop (5–8 phút/Match)**: Thi đấu Best-of-7 (chạm 4 vòng thắng trước, có Overtime khi 3-3) → `MatchSummary` → Lưu Career Profile (K/D, Headshot %, Win Rate, Rank XP) bằng `IAutoSaveService` mã hóa AES-256 + GZip.
+### 1.3. Core Gameplay Loop
+- **Micro Loop (2–15 seconds)**: Watch the radar & listen to 3D audio → Hold an angle/Move tactically → Open fire & control Recoil/Spread → Eliminate (Hitmarker/Killfeed) → Reload/Reposition.
+- **Meso Loop (60–90 seconds/Round)**: `BuyPhase` (buy weapons & armor with Credits) → `CombatRound` (eliminate the whole AI team or run out the clock) → `SlowMoKillcam` (deciding kill at `TimeScale = 0.25x`) → `RoundEnd` (win/loss & streak rewards).
+- **Macro Loop (5–8 minutes/Match)**: Best-of-7 match (first to 4 round wins, Overtime at 3-3) → `MatchSummary` → Save the Career Profile (K/D, Headshot %, Win Rate, Rank XP) through `IAutoSaveService` with AES-256 encryption + GZip.
 
-### 1.4. Chỉ tiêu Kỹ thuật & Hiệu năng (Technical KPIs)
-| Hạng mục | Mục tiêu Chuẩn (Target) | Ngưỡng Cảnh báo (Fail) |
+### 1.4. Technical KPIs
+| Item | Target | Warning Threshold (Fail) |
 | :--- | :--- | :--- |
 | **Frame Rate (PC Standalone / Editor)** | ≥ 120 FPS (8.33 ms/frame) | < 60 FPS (16.67 ms/frame) |
-| **GC Allocation (Combat Hot Path)** | `0 B/frame` khi bắn liên thanh + 6 Bot giao tranh | > 128 B/frame |
-| **Cold Boot tới Warmup** | ≤ 1.8 giây (với `ParallelBootStep`) | > 3.5 giây |
+| **GC Allocation (Combat Hot Path)** | `0 B/frame` during automatic fire + 6 bots in combat | > 128 B/frame |
+| **Cold Boot to Warmup** | ≤ 1.8 seconds (with `ParallelBootStep`) | > 3.5 seconds |
 | **Scene Unload Memory Leak** | `0` leaked `AssetHandle<T>`, `0` orphan Pool GO | > 0 leaked handles |
-| **Audio Voice Polyphony Cap** | Tối đa 16 `AudioSource` hoạt động đồng thời | Voice starvation / clipping |
+| **Audio Voice Polyphony Cap** | At most 16 `AudioSource` active at the same time | Voice starvation / clipping |
 
 ---
 
 ## 2. Core Architecture & Module Mapping
 
-### 2.1. Quy tắc Hướng Phụ thuộc (Dependency Direction Rule)
-Tuân thủ tuyệt đối kiến trúc `GameCoreFramework`:
-- Assembly `GameCore.Demo.FPSArena.asmdef` **chỉ được phép reference** `GameCore.Kernel`, `GameCore.Abstractions`, `UniTask`, và `Unity.TextMeshPro` cho toàn bộ Domain, Combat, AI, Presenter, View.
-- Chỉ duy nhất Composition Root (`FpsArenaAppBootstrapper` / `FpsArenaSceneBootstrapper` và các lớp Installer) được phép reference các concrete module (`GameCore.Assets`, `GameCore.Pooling`, `GameCore.Storage`, `GameCore.Scene`, `GameCore.UI`, `GameCore.Audio`).
-- **Cấm tuyệt đối** Static Service Locator (như `GameManager.Instance`), **cấm Coroutine**, **cấm Reflection**, **cấm Odin**. Toàn bộ dịch vụ được inject qua Constructor.
+### 2.1. Dependency Direction Rule
+Strictly follow the `GameCoreFramework` architecture:
+- The `GameCore.Demo.FPSArena.asmdef` assembly **may only reference** `GameCore.Kernel`, `GameCore.Abstractions`, `UniTask`, and `Unity.TextMeshPro` for all Domain, Combat, AI, Presenter, and View code.
+- Only the Composition Root (`FpsArenaAppBootstrapper` / `FpsArenaSceneBootstrapper` and the Installer classes) may reference the concrete modules (`GameCore.Assets`, `GameCore.Pooling`, `GameCore.Storage`, `GameCore.Scene`, `GameCore.UI`, `GameCore.Audio`).
+- Static Service Locators (such as `GameManager.Instance`) are **strictly forbidden**, as are **Coroutines**, **Reflection**, and **Odin**. All services are injected through constructors.
 
-### 2.2. Biểu đồ Phụ thuộc (Dependency DAG)
+### 2.2. Dependency Graph (Dependency DAG)
 ```mermaid
 flowchart TD
     Root["FpsArenaAppBootstrapper (RootScope)"]
@@ -98,26 +100,26 @@ flowchart TD
     ModAudio --> Abs
 ```
 
-### 2.3. Phân tách Vòng đời: `RootScope` vs `SceneScope`
-| Scope | Lớp Khởi tạo | Dịch vụ Đăng ký (Lifetime) | Cơ chế Hủy (Disposal) |
+### 2.3. Lifecycle Separation: `RootScope` vs `SceneScope`
+| Scope | Initializing Class | Registered Services (Lifetime) | Disposal Mechanism |
 | :--- | :--- | :--- | :--- |
-| **RootScope** (`DontDestroyOnLoad`) | `FpsArenaAppBootstrapper : AppBootstrapper` | `ILogService`, `TickRunner`, `ITimeService`, `IEventBus`, `IAssetProvider`, `IPrefabPoolService`, `IStorageService`, `IAutoSaveService`, `ISceneLoader`, `IUIService`, `IAudioService`, `IConfigRepository<string, WeaponConfig>`, `FpsCareerService`, `FpsSettingsService` | Tự động `Dispose()` theo thứ tự LIFO khi `OnDestroy` / thoát app; `IAutoSaveService.FlushAllImmediate()` gắn vào `OnPauseChanged` & `OnQuitting`. |
-| **SceneScope** (Per-Match Arena) | `FpsArenaSceneBootstrapper : SceneScopeBootstrapper` | `IAssetScope`, `FpsMatchStateModel`, `FpsEconomyService`, `FpsPlayerControllerService`, `FpsWeaponBallisticsService`, `FpsBotBrainSystem`, `FpsArenaSpatialIndex`, `FpsMatchFlowController` (`AsyncStateMachine`), `FpsVfxDirector`, `FpsAudioDirector` | Khi rời `Demo1_FPSArena.unity`, `SceneCts.Cancel()` hủy mọi `UniTask`, `SceneScope.Dispose()` hủy mọi `SubscriptionBag`, `IAssetScope.ReleaseAll()`, và `SceneUnloadingEvent` tự dọn Pool `SceneBoundGroup` + UI `IsSceneBound`. |
+| **RootScope** (`DontDestroyOnLoad`) | `FpsArenaAppBootstrapper : AppBootstrapper` | `ILogService`, `TickRunner`, `ITimeService`, `IEventBus`, `IAssetProvider`, `IPrefabPoolService`, `IStorageService`, `IAutoSaveService`, `ISceneLoader`, `IUIService`, `IAudioService`, `IConfigRepository<string, WeaponConfig>`, `FpsCareerService`, `FpsSettingsService` | Automatically `Dispose()` in LIFO order on `OnDestroy` / app exit; `IAutoSaveService.FlushAllImmediate()` is hooked into `OnPauseChanged` & `OnQuitting`. |
+| **SceneScope** (Per-Match Arena) | `FpsArenaSceneBootstrapper : SceneScopeBootstrapper` | `IAssetScope`, `FpsMatchStateModel`, `FpsEconomyService`, `FpsPlayerControllerService`, `FpsWeaponBallisticsService`, `FpsBotBrainSystem`, `FpsArenaSpatialIndex`, `FpsMatchFlowController` (`AsyncStateMachine`), `FpsVfxDirector`, `FpsAudioDirector` | On leaving `Demo1_FPSArena.unity`, `SceneCts.Cancel()` cancels every `UniTask`, `SceneScope.Dispose()` disposes every `SubscriptionBag`, `IAssetScope.ReleaseAll()` runs, and `SceneUnloadingEvent` automatically cleans up the `SceneBoundGroup` pools + `IsSceneBound` UI. |
 
-### 2.4. Bảng Ánh xạ 8 Module của `GameCoreFramework`
-| Module | Interfaces / Classes sử dụng | Vai trò cụ thể trong Demo 1: Tactical FPS Arena |
+### 2.4. Mapping of the 8 `GameCoreFramework` Modules
+| Module | Interfaces / Classes Used | Specific Role in Demo 1: Tactical FPS Arena |
 | :--- | :--- | :--- |
-| **`GameCore.Kernel`** | `ServiceContainer`, `IModuleInstaller`, `ITickable`, `IFixedTickable`, `ILateTickable`, `IUnscaledTickable`, `ITimeService`, `IEventBus`, `SubscriptionBag`, `ReactiveValue<T>`, `ReactiveList<T>`, `AsyncStateMachine`, `AsyncBootPipeline` | Xương sống DI, vòng lặp thuần C# tập trung cho Player/Ballistics/AI, Slow-Mo Killcam bằng `ITimeService`, EventBus struct 0-GC, State Machine vòng đấu, Reactive HUD & Killfeed. |
-| **`GameCore.Abstractions`** | `IConfigRecord<string>`, `IConfigRepository<string, WeaponConfig>`, `IVersionedData`, `IPoolable`, `IBackHandler`, `IUIView`, `IUIPresenter` | Toàn bộ hợp đồng giữa Feature và Infrastructure; tách biệt tuyệt đối Weapon MasterData (read-only) với Career SaveData (mutable). |
-| **`GameCore.Assets`** | `AssetsModuleInstaller`, `IAssetProvider`, `IAssetScope`, `AssetHandle<T>` | Nạp Addressables / Resources fallback cho Weapon Viewmodel, AudioClip, Prefab VFX; quản lý ref-count và giải phóng tự động qua `IAssetScope` của Scene & Presenter. |
-| **`GameCore.Pooling`** | `PoolingModuleInstaller`, `IPrefabPoolService`, `PoolCatalogSO`, `PoolLimitMode.RecycleOldest`, `DespawnAfter`, `RegisterSceneBoundGroup` | Pool không cấp phát cho Bullet Tracers (`FPS_Tracers`), Muzzle Flash (`FPS_Muzzle`), Impact Sparks (`FPS_Impacts`), Blood/Hit Bursts (`FPS_HitFX`), Shell Casings (`FPS_Shells`). |
-| **`GameCore.Storage`** | `StorageModuleInstaller`, `IStorageService`, `IAutoSaveService`, `StorageOptions.Secure/Prefs/Custom`, `ISaveMigrator` | Lưu Career Profile mã hóa AES-256 + GZip có backup `.bak`; lưu Audio/Mouse Sensitivity trong `PlayerPrefs`; xuất Match Replay/Telemetry JSON/XML ra `CustomPath`. |
-| **`GameCore.Scene`** | `SceneModuleInstaller`, `ISceneLoader`, `SceneLoadRequest`, `SceneUnloadingEvent`, `SceneLoadedEvent` | Tải `Demo1_FPSArena` kèm `WithMinDuration(0.8f)` & `WithActivationGate` fade overlay; phát sự kiện tự động kích hoạt dọn Pool & UI gắn với Scene. |
-| **`GameCore.UI`** | `UIModuleInstaller`, `IUIService`, `UICatalogSO`, `UIRootConfig.LandscapeOverlay`, `UIViewBase`, `UIPresenterBase<TView, TModel>`, `ViewClosePolicy`, `GoBackAsync` | Quản lý 6 Canvas layers (HUD, BuyMenu, Tab Scoreboard, Pause/Settings, Round Banner, Match Summary) theo mô hình MVP + Reactive không rò rỉ bộ nhớ. |
-| **`GameCore.Audio`** | `AudioModuleInstaller`, `IAudioService`, `AudioLibrarySO`, `AudioChannel`, `AudioPlayOptions`, `PlayAtPositionAsync` | Âm thanh súng 3D theo vị trí nòng/bot, pitch randomization chống lặp đơn điệu, Cooldown & MaxPolyphony chống quá tải khi đấu súng cận chiến, cross-fade BGM. |
+| **`GameCore.Kernel`** | `ServiceContainer`, `IModuleInstaller`, `ITickable`, `IFixedTickable`, `ILateTickable`, `IUnscaledTickable`, `ITimeService`, `IEventBus`, `SubscriptionBag`, `ReactiveValue<T>`, `ReactiveList<T>`, `AsyncStateMachine`, `AsyncBootPipeline` | DI backbone, centralized pure-C# loops for Player/Ballistics/AI, Slow-Mo Killcam through `ITimeService`, 0-GC struct EventBus, round State Machine, Reactive HUD & Killfeed. |
+| **`GameCore.Abstractions`** | `IConfigRecord<string>`, `IConfigRepository<string, WeaponConfig>`, `IVersionedData`, `IPoolable`, `IBackHandler`, `IUIView`, `IUIPresenter` | All contracts between Feature and Infrastructure; strictly separates Weapon MasterData (read-only) from Career SaveData (mutable). |
+| **`GameCore.Assets`** | `AssetsModuleInstaller`, `IAssetProvider`, `IAssetScope`, `AssetHandle<T>` | Loads Addressables / Resources fallback for Weapon Viewmodels, AudioClips, and VFX Prefabs; manages ref-counts and releases automatically through the `IAssetScope` of the Scene & Presenter. |
+| **`GameCore.Pooling`** | `PoolingModuleInstaller`, `IPrefabPoolService`, `PoolCatalogSO`, `PoolLimitMode.RecycleOldest`, `DespawnAfter`, `RegisterSceneBoundGroup` | Allocation-free pools for Bullet Tracers (`FPS_Tracers`), Muzzle Flash (`FPS_Muzzle`), Impact Sparks (`FPS_Impacts`), Blood/Hit Bursts (`FPS_HitFX`), Shell Casings (`FPS_Shells`). |
+| **`GameCore.Storage`** | `StorageModuleInstaller`, `IStorageService`, `IAutoSaveService`, `StorageOptions.Secure/Prefs/Custom`, `ISaveMigrator` | Saves the Career Profile with AES-256 encryption + GZip and a `.bak` backup; saves Audio/Mouse Sensitivity in `PlayerPrefs`; exports Match Replay/Telemetry JSON/XML to a `CustomPath`. |
+| **`GameCore.Scene`** | `SceneModuleInstaller`, `ISceneLoader`, `SceneLoadRequest`, `SceneUnloadingEvent`, `SceneLoadedEvent` | Loads `Demo1_FPSArena` with `WithMinDuration(0.8f)` & a `WithActivationGate` fade overlay; raises events that automatically trigger cleanup of scene-bound Pools & UI. |
+| **`GameCore.UI`** | `UIModuleInstaller`, `IUIService`, `UICatalogSO`, `UIRootConfig.LandscapeOverlay`, `UIViewBase`, `UIPresenterBase<TView, TModel>`, `ViewClosePolicy`, `GoBackAsync` | Manages 6 Canvas layers (HUD, BuyMenu, Tab Scoreboard, Pause/Settings, Round Banner, Match Summary) with a leak-free MVP + Reactive model. |
+| **`GameCore.Audio`** | `AudioModuleInstaller`, `IAudioService`, `AudioLibrarySO`, `AudioChannel`, `AudioPlayOptions`, `PlayAtPositionAsync` | 3D gun audio positioned at the muzzle/bot, pitch randomization to avoid monotony, Cooldown & MaxPolyphony to prevent overload in close-range fights, cross-fade BGM. |
 
-### 2.5. Danh mục Struct Events trên `IEventBus` (Zero-Alloc)
-Mọi sự kiện đều là `readonly struct : IEvent` nhằm triệt tiêu boxing:
+### 2.5. Struct Event Catalog on `IEventBus` (Zero-Alloc)
+Every event is a `readonly struct : IEvent` to eliminate boxing:
 - `WeaponFiredEvent(int shooterId, string weaponId, Vector3 muzzlePos, Vector3 hitPoint, bool isLocalPlayer)`
 - `DamageAppliedEvent(int attackerId, int victimId, float damage, HitZone zone, Vector3 hitNormal, Vector3 attackerPos, bool isFatal)`
 - `EntityEliminatedEvent(int killerId, int victimId, string weaponId, bool isHeadshot, bool isWallbang, bool isRoundDeciding)`
@@ -130,8 +132,8 @@ Mọi sự kiện đều là `readonly struct : IEvent` nhằm triệt tiêu box
 
 ## 3. Arena Level Design, Lighting, Materials & Visual Asset Spec
 
-### 3.1. Bố cục Chiến thuật 3 Làn (Tactical 3-Lane Layout — 44m × 36m)
-Đấu trường mang chủ đề **Cơ sở Nghiên cứu Công nghiệp (*Sector-09 Foundry*)** kích thước `44m (trục X) × 36m (trục Z)`, độ cao trần/tường bao `8m`. Thiết kế đối xứng lệch (semi-symmetrical) nhằm tạo sự công bằng cho cả 2 phe mà vẫn đa dạng chiến thuật xoay vòng (rotation).
+### 3.1. Tactical 3-Lane Layout (44m × 36m)
+The arena is themed as an **Industrial Research Facility (*Sector-09 Foundry*)** measuring `44m (X axis) × 36m (Z axis)`, with a ceiling/perimeter wall height of `8m`. The semi-symmetrical design keeps both sides balanced while still offering varied tactical rotations.
 
 ```text
 Z = +18m (NORTH - AI SQUAD SPAWN ZONE, Protected)
@@ -148,113 +150,113 @@ Z = +18m (NORTH - AI SQUAD SPAWN ZONE, Protected)
 Z = -18m (SOUTH - PLAYER SPAWN ZONE, Protected)          X: -22m..+22m
 ```
 
-### 3.2. Đặc tả Vùng Che chắn, Tầm nhìn & Khoảng cách Giao tranh
-| Khu vực (Zone) | Tọa độ X × Z | Tầm nhìn (Sightline) | Chiều cao Cover | Vai trò Vũ khí Tối ưu |
+### 3.2. Cover Zone, Sightline & Engagement Distance Spec
+| Zone | X × Z Coordinates | Sightline | Cover Height | Optimal Weapon Role |
 | :--- | :--- | :--- | :--- | :--- |
-| **B-Warehouse (West Lane)** | `[-22..-9] × [-10..+10]` | Ngắn (6m – 14m), nhiều góc vuông 90° | Hộp chứa 1.25m (Crouch cover) & Kệ thép 2.6m | Shotgun (`shotgun_m870`), SMG (`smg_vector9`) |
-| **Mid Plaza (Center)** | `[-8..+8] × [-11..+11]` | Trung bình (12m – 24m), trụ trung tâm cản bắn xuyên spawn | Trụ bát giác trung tâm 3.0m + 4 tường thấp 1.15m | Assault Rifle (`rifle_m4x`), SMG |
-| **A-Connector (East Lane)** | `[+9..+22] × [-12..+12]` | Dài (22m – 38m), hành lang thẳng có 2 hốc tránh đạn | Tường bê tông 2.4m (không cho phép head-glitch < 0.35m) | Sniper (`sniper_awp7`), Rifle tap-fire |
-| **Spawn Zones (N/S)** | `[-18..+18] × [±12..±18]` | Không có sightline trực tiếp từ Spawn này sang Spawn kia | Tường chắn chữ L bảo vệ góc xuất phát | Vùng BuyPhase & Spawn Protection |
+| **B-Warehouse (West Lane)** | `[-22..-9] × [-10..+10]` | Short (6m – 14m), many 90° corners | 1.25m crates (Crouch cover) & 2.6m steel shelves | Shotgun (`shotgun_m870`), SMG (`smg_vector9`) |
+| **Mid Plaza (Center)** | `[-8..+8] × [-11..+11]` | Medium (12m – 24m), central pillar blocks spawn-to-spawn fire | 3.0m central octagonal pillar + 4 low 1.15m walls | Assault Rifle (`rifle_m4x`), SMG |
+| **A-Connector (East Lane)** | `[+9..+22] × [-12..+12]` | Long (22m – 38m), straight corridor with 2 alcoves for taking cover | 2.4m concrete walls (no head-glitch < 0.35m allowed) | Sniper (`sniper_awp7`), Rifle tap-fire |
+| **Spawn Zones (N/S)** | `[-18..+18] × [±12..±18]` | No direct sightline from one Spawn to the other | L-shaped walls protect the starting corner | BuyPhase & Spawn Protection area |
 
-**Quy tắc Chống Head-Glitch**: Chiều cao mắt khi đứng là `1.65m`, khi ngồi (Crouch) là `1.05m`. Mọi vật che chắn dạng Low Cover được chuẩn hóa cao `1.10m` (che kín khi ngồi, lộ toàn bộ đầu + vai trên `0.55m` khi đứng ngắm), tránh tình trạng chỉ lộ đỉnh mũ mà vẫn bắn qua vật cản.
+**Anti-Head-Glitch Rule**: Eye height is `1.65m` standing and `1.05m` crouching. All Low Cover objects are standardized to a height of `1.10m` (full concealment when crouching; the entire head + shoulders exposed above `0.55m` when standing to aim), preventing players from showing only the top of the helmet while still firing over the obstacle.
 
-### 3.3. Thuật toán Spawn Protection & Chọn Điểm Hồi sinh (Warmup / Respawn)
-- Mỗi điểm spawn $S_i$ được chấm điểm an toàn theo công thức:
+### 3.3. Spawn Protection & Spawn Point Selection Algorithm (Warmup / Respawn)
+- Each spawn point $S_i$ receives a safety score from the formula:
   $$\text{Score}(S_i) = \min_{e \in \text{Enemies}} \text{dist}(S_i, e) - 18.0 \cdot \mathbb{I}[\text{HasLOS}(S_i, e)] - 8.0 \cdot \text{RecentUsePenalty}(S_i)$$
-- **Spawn Protection**: Trong `2.0 giây` đầu sau khi hồi sinh (chế độ Warmup) hoặc cho tới khi nhân vật khai hỏa phát đầu tiên, thực thể nhận trạng thái `IsInvulnerable = true` (vòng sáng rim xanh nhạt trên giáp và biểu tượng khiên trên HUD).
+- **Spawn Protection**: During the first `2.0 seconds` after respawning (Warmup mode), or until the character fires its first shot, the entity receives the `IsInvulnerable = true` state (a light blue rim glow on the armor and a shield icon on the HUD).
 
-### 3.4. Ánh sáng, Vật liệu PBR & Tài nguyên Hình ảnh
-- **Hệ thống Ánh sáng (URP)**:
-  - `Directional Light` (Key Sun): Góc nghiêng `(42°, -35°, 0°)`, màu ấm `#FFF2DC`, Intensity `1.35`, Soft Shadows (Cascade 2, Distance `55m`).
-  - `Ambient / Skybox`: Gradient Tri-light (Sky `#6E8CA8`, Equator `#485461`, Ground `#262A30`) đảm bảo vùng tối không bị đen bệt, giữ độ đọc silhouette bot ở khoảng cách 35m.
-  - `Post-Processing Volume` (nhẹ, tối ưu FPS): ACES Tonemapping, subtle Bloom (Threshold `1.15`, Intensity `0.25` cho Muzzle Flash & Tracer), Vignette động cho Damage Feedback (tắt Motion Blur & Depth of Field để giữ độ sắc nét thi đấu).
-- **Bảng Vật liệu PBR (Metallic/Smoothness Standard URP Lit)**:
-  | Vật liệu | Albedo Hex | Metallic | Smoothness | Mục đích & Nhận diện Chiến thuật |
+### 3.4. Lighting, PBR Materials & Visual Assets
+- **Lighting System (URP)**:
+  - `Directional Light` (Key Sun): Angle `(42°, -35°, 0°)`, warm color `#FFF2DC`, Intensity `1.35`, Soft Shadows (Cascade 2, Distance `55m`).
+  - `Ambient / Skybox`: Tri-light gradient (Sky `#6E8CA8`, Equator `#485461`, Ground `#262A30`) so dark areas never crush to black and bot silhouettes stay readable at 35m.
+  - `Post-Processing Volume` (lightweight, FPS-optimized): ACES Tonemapping, subtle Bloom (Threshold `1.15`, Intensity `0.25` for Muzzle Flash & Tracer), dynamic Vignette for Damage Feedback (Motion Blur & Depth of Field disabled to keep competitive clarity).
+- **PBR Material Table (Metallic/Smoothness Standard URP Lit)**:
+  | Material | Albedo Hex | Metallic | Smoothness | Purpose & Tactical Identification |
   | :--- | :--- | :--- | :--- | :--- |
-  | `Mat_ArenaFloor_Concrete` | `#4E535A` | `0.00` | `0.28` | Sàn bê tông nhám độ tương phản trung bình, dễ thấy bóng đổ và vết đạn. |
-  | `Mat_ArenaWall_Panel` | `#7A828C` | `0.10` | `0.35` | Tường sáng trung tính giúp silhouette Bot nổi bật tức thì. |
-  | `Mat_Cover_HazardCrate` | `#C88A2E` | `0.15` | `0.42` | Thùng che chắn màu hổ phách đánh dấu rõ vùng cover cao 1.1m. |
-  | `Mat_Bot_Armor_Crimson` | `#C93838` | `0.35` | `0.55` | Giáp thân AI địch đỏ thẫm độ tương phản cao. |
-  | `Mat_Bot_Head_Visor` | `#FFCC33` | `0.60` | `0.80` | Mũ/kính chắn AI phát sáng nhẹ (Emissive `0.6`) giúp người chơi nhận diện điểm Headshot 2.0x. |
-  | `Mat_Weapon_Gunmetal` | `#24282E` | `0.78` | `0.62` | Thân súng Viewmodel phản xạ ánh sáng góc nhìn thứ nhất. |
+  | `Mat_ArenaFloor_Concrete` | `#4E535A` | `0.00` | `0.28` | Rough concrete floor with medium contrast; shadows and bullet marks are easy to see. |
+  | `Mat_ArenaWall_Panel` | `#7A828C` | `0.10` | `0.35` | Light neutral walls make Bot silhouettes stand out instantly. |
+  | `Mat_Cover_HazardCrate` | `#C88A2E` | `0.15` | `0.42` | Amber cover crates clearly mark the 1.1m-high cover areas. |
+  | `Mat_Bot_Armor_Crimson` | `#C93838` | `0.35` | `0.55` | High-contrast deep red body armor for enemy AI. |
+  | `Mat_Bot_Head_Visor` | `#FFCC33` | `0.60` | `0.80` | Softly glowing AI helmet/visor (Emissive `0.6`) helps the player identify the 2.0x Headshot target. |
+  | `Mat_Weapon_Gunmetal` | `#24282E` | `0.78` | `0.62` | Viewmodel gun body with first-person light reflections. |
 - **Weapon Viewmodel & Procedural Animation**:
-  - Đặt trên `ViewmodelCamera` (Overlay Camera hoặc Depth Clear FOV `60°`) để súng **không bao giờ xuyên tường (clipping)** khi áp sát cover.
-  - Chuyển động hoàn toàn bằng toán học thuần C# (`FpsWeaponViewmodelRig` nhận tham số từ `ILateTickable`):
-    - **Walk Bob**: Lắc hình số 8 theo pha bước chân (`sin(t)` ngang, `abs(cos(t))` dọc), giảm 75% khi ADS.
-    - **Mouse Sway**: Độ trễ quán tính ngược chiều `MouseDelta` (clamp ±4°).
-    - **Recoil Kickback**: Giật lùi trục Z (`-0.06m`) + hất nòng Pitch (`+3.5°`) và phục hồi theo hàm lò xo giảm chấn.
-    - **Reload Dip**: Nghiêng súng 35° xuống dưới theo tiến độ nạp đạn `[0..1]`.
+  - Rendered by the `ViewmodelCamera` (Overlay Camera or Depth Clear, FOV `60°`) so the gun **never clips through walls (clipping)** when pressed against cover.
+  - Driven entirely by pure C# math (`FpsWeaponViewmodelRig` receives parameters from `ILateTickable`):
+    - **Walk Bob**: Figure-8 sway following the footstep phase (`sin(t)` horizontal, `abs(cos(t))` vertical), reduced by 75% during ADS.
+    - **Mouse Sway**: Inertial lag opposite to `MouseDelta` (clamped to ±4°).
+    - **Recoil Kickback**: Z-axis kickback (`-0.06m`) + muzzle Pitch rise (`+3.5°`), recovering along a damped spring function.
+    - **Reload Dip**: Tilts the gun 35° downward following the reload progress `[0..1]`.
 - **VFX Particles (Zero-Alloc Pooled)**:
-  - `VFX_MuzzleFlash`: 2 quad giao nhau + 1 `PointLight` tồn tại `0.045s` (bật/tắt cường độ thay vì tạo mới).
-  - `VFX_BulletTracer`: `LineRenderer` 2 điểm di chuyển đầu-đuôi với tốc độ `220 m/s`, thời gian sống `0.08s`, fade alpha qua `MaterialPropertyBlock`.
-  - `VFX_ImpactSpark` / `VFX_HitBurst`: ParticleSystem `PlayOnAwake = false`, tắt Collision/SubEmitters nặng, `DespawnAfter(0.45f)`.
+  - `VFX_MuzzleFlash`: 2 crossed quads + 1 `PointLight` lasting `0.045s` (intensity toggled on/off instead of creating new ones).
+  - `VFX_BulletTracer`: 2-point `LineRenderer` whose head and tail travel at `220 m/s`, lifetime `0.08s`, alpha fade through `MaterialPropertyBlock`.
+  - `VFX_ImpactSpark` / `VFX_HitBurst`: ParticleSystem with `PlayOnAwake = false`, expensive Collision/SubEmitters disabled, `DespawnAfter(0.45f)`.
 
 ---
 
 ## 4. Player Controller, Camera, Recoil & Ballistics Spec
 
-### 4.1. Di chuyển & Vật lý `CharacterController`
-`FpsPlayerControllerService` là lớp thuần C# (`ITickable`, `IFixedTickable`, `ILateTickable`) điều khiển `FpsPlayerRig` (chứa Unity `CharacterController` chỉ đóng vai trò actuator vật lý).
-- **Thông số Chuyển động**:
-  | Trạng thái | Tốc độ gốc ($v_{\text{base}}$) | Gia tốc Mặt đất | Ma sát Dừng | Chiều cao Capsule | Chiều cao Camera ($y_{\text{eye}}$) |
+### 4.1. Movement & `CharacterController` Physics
+`FpsPlayerControllerService` is a pure C# class (`ITickable`, `IFixedTickable`, `ILateTickable`) that drives `FpsPlayerRig` (which holds a Unity `CharacterController` acting only as a physics actuator).
+- **Movement Parameters**:
+  | State | Base Speed ($v_{\text{base}}$) | Ground Acceleration | Stopping Friction | Capsule Height | Camera Height ($y_{\text{eye}}$) |
   | :--- | :--- | :--- | :--- | :--- | :--- |
   | **Walk (WASD)** | `5.8 m/s` | `42 m/s²` | `38 m/s²` | `1.80 m` | `1.65 m` |
-  | **Sprint (Left Shift)** | `8.2 m/s` (chỉ khi đi tiến, không ADS/Reload) | `36 m/s²` | `32 m/s²` | `1.80 m` | `1.65 m` |
+  | **Sprint (Left Shift)** | `8.2 m/s` (only when moving forward, not during ADS/Reload) | `36 m/s²` | `32 m/s²` | `1.80 m` | `1.65 m` |
   | **Crouch (Left Ctrl / C)** | `3.1 m/s` | `35 m/s²` | `40 m/s²` | `1.15 m` | `1.05 m` |
   | **ADS Walk (RMB)** | `3.4 m/s` | `32 m/s²` | `40 m/s²` | `1.80 m` | `1.65 m` |
-  | **Jump & Gravity** | Vận tốc bật $v_y = \sqrt{2 g h} = 6.26\text{ m/s}$ ($h = 1.05\text{ m}$, $g = 18.6\text{ m/s}^2$) | Air Control `25%` | Coyote Time `0.09s` | Jump Buffer `0.10s` | Không Bunny-hop vô hạn (tốc độ tối đa clamp $1.05 \times v_{\text{sprint}}$) |
-- **Tốc độ thực tế theo Vũ khí**:
+  | **Jump & Gravity** | Jump velocity $v_y = \sqrt{2 g h} = 6.26\text{ m/s}$ ($h = 1.05\text{ m}$, $g = 18.6\text{ m/s}^2$) | Air Control `25%` | Coyote Time `0.09s` | Jump Buffer `0.10s` | No infinite bunny-hopping (maximum speed clamped to $1.05 \times v_{\text{sprint}}$) |
+- **Effective Speed by Weapon**:
   $$v_{\text{effective}} = v_{\text{stance}} \times \text{WeaponConfig.MoveSpeedMultiplier}$$
-- **Crouch Ceiling Check**: Trước khi đứng dậy từ tư thế ngồi (`1.15m → 1.80m`), gọi `Physics.SphereCastNonAlloc` hướng lên trên đầu khoảng `0.70m` với bán kính `controller.radius - 0.03f`. Nếu có trần thấp, giữ nguyên tư thế ngồi và tiếp tục kiểm tra ở frame kế tiếp.
+- **Crouch Ceiling Check**: Before standing up from a crouch (`1.15m → 1.80m`), call `Physics.SphereCastNonAlloc` upward about `0.70m` above the head with radius `controller.radius - 0.03f`. If there is a low ceiling, stay crouched and check again on the next frame.
 
 ### 4.2. Camera, Mouse Look & ADS Zoom
-- **Mouse Look**: Đọc raw delta, nhân `Settings.MouseSensitivity` (mặc định `1.0`, dải `0.2–4.0`) và `AdsSensitivityScale` (`0.65` khi ADS, `0.40` khi Sniper Scope).
-  - Yaw tích lũy không giới hạn (normalize `[0, 360)`), Pitch clamp cứng `[-85°, +85°]`.
-  - Khi `ITimeService.IsPaused == true` hoặc có UI modal mở (`BuyMenu`, `PauseMenu`), khóa nhận input xoay camera và mở khóa `CursorLockMode.None`.
+- **Mouse Look**: Reads the raw delta and multiplies it by `Settings.MouseSensitivity` (default `1.0`, range `0.2–4.0`) and `AdsSensitivityScale` (`0.65` during ADS, `0.40` with the Sniper Scope).
+  - Yaw accumulates without limit (normalized to `[0, 360)`); Pitch is hard-clamped to `[-85°, +85°]`.
+  - When `ITimeService.IsPaused == true` or a modal UI is open (`BuyMenu`, `PauseMenu`), camera rotation input is blocked and the cursor is unlocked with `CursorLockMode.None`.
 - **ADS FOV Interpolation**:
   $$\text{FOV}(t) = \text{Lerp}\left(\text{FOV}_{\text{current}},\; \text{FOV}_{\text{target}},\; 1 - e^{-16 \cdot \Delta t}\right)$$
-  Với Hip-fire $\text{FOV} = 75°$, Rifle/SMG ADS $= 58°$, Sniper Scope $= 24°$ (kèm overlay kính ngắm 2D).
+  With Hip-fire $\text{FOV} = 75°$, Rifle/SMG ADS $= 58°$, Sniper Scope $= 24°$ (with a 2D scope overlay).
 
-### 4.3. Mô hình Độ giật (Recoil Kick & Recovery) và Độ tản đạn (Spread Bloom)
-1. **Recoil Kick (Giật camera mỗi phát bắn)**:
-   Mỗi vũ khí sở hữu bảng mẫu giật bán ngẫu nhiên (semi-deterministic recoil pattern) gồm trục dọc `VerticalKick` và trục ngang `HorizontalKick` (có hạt giống nhẹ `±15%`):
+### 4.3. Recoil Model (Recoil Kick & Recovery) and Spread Model (Spread Bloom)
+1. **Recoil Kick (camera kick per shot)**:
+   Each weapon has a semi-deterministic recoil pattern consisting of a vertical axis `VerticalKick` and a horizontal axis `HorizontalKick` (with a light `±15%` seed variation):
    $$\Delta\theta_{\text{pitch}} = \text{Weapon.RecoilPitch} \times m_{\text{stance}}, \qquad \Delta\theta_{\text{yaw}} = \text{Pattern}[n_{\text{shot}}] \times \text{Weapon.RecoilYaw} \times m_{\text{stance}}$$
-   Trong đó hệ số tư thế $m_{\text{stance}} = 1.0$ (đứng), $0.75$ (ngồi), $0.80$ (ADS), $0.62$ (ngồi + ADS).
-   - **Recoil Spring Smoothing**: Góc giật thực tế $\mathbf{r}_{\text{cur}}$ đuổi theo góc giật mục tiêu $\mathbf{r}_{\text{target}}$ với độ cứng `Snappiness = 18.0`:
+   where the stance factor $m_{\text{stance}} = 1.0$ (standing), $0.75$ (crouching), $0.80$ (ADS), $0.62$ (crouching + ADS).
+   - **Recoil Spring Smoothing**: The actual recoil angle $\mathbf{r}_{\text{cur}}$ chases the target recoil angle $\mathbf{r}_{\text{target}}$ with stiffness `Snappiness = 18.0`:
      $$\mathbf{r}_{\text{cur}} \leftarrow \text{Lerp}(\mathbf{r}_{\text{cur}}, \mathbf{r}_{\text{target}}, 1 - e^{-\text{Snappiness} \cdot \Delta t})$$
-   - **Recoil Recovery**: Sau khi ngừng bắn `0.06s`, $\mathbf{r}_{\text{target}}$ suy giảm hàm mũ về `(0, 0)` theo `ReturnSpeed = Weapon.RecoilRecoveryRate`:
+   - **Recoil Recovery**: `0.06s` after firing stops, $\mathbf{r}_{\text{target}}$ decays exponentially to `(0, 0)` at `ReturnSpeed = Weapon.RecoilRecoveryRate`:
      $$\mathbf{r}_{\text{target}} \leftarrow \mathbf{r}_{\text{target}} \cdot e^{-\text{ReturnSpeed} \cdot \Delta t}$$
-   - **Pull-Down Compensation**: Nếu người chơi chủ động kéo chuột xuống trong lúc bắn, phần bù kéo chuột sẽ trừ trực tiếp vào $\mathbf{r}_{\text{target}}$ để ngăn camera bị tụt ngược xuống sàn khi thả cò (chuẩn Counter-Strike/Valorant).
-2. **Dynamic Spread Bloom (Góc nón tản đạn, đơn vị độ)**:
+   - **Pull-Down Compensation**: If the player actively pulls the mouse down while firing, that compensation is subtracted directly from $\mathbf{r}_{\text{target}}$ so the camera does not dip toward the floor when the trigger is released (Counter-Strike/Valorant standard).
+2. **Dynamic Spread Bloom (spread cone angle, in degrees)**:
    $$\alpha_{\text{total}} = \text{Clamp}\Big(\alpha_{\text{base}} + \alpha_{\text{move}} \cdot \frac{\|\mathbf{v}_{xz}\|}{v_{\text{walk}}} + \alpha_{\text{air}} \cdot \mathbb{I}[\neg\text{Grounded}] + \alpha_{\text{bloom}},\; \alpha_{\min},\; \alpha_{\max}\Big)$$
-   - Mỗi phát bắn cộng dồn: $\alpha_{\text{bloom}} \leftarrow \min(\alpha_{\text{bloom}} + \text{Weapon.SpreadPerShot},\; \alpha_{\text{bloomMax}})$.
-   - Phục hồi liên tục theo thời gian: $\alpha_{\text{bloom}} \leftarrow \max(0,\; \alpha_{\text{bloom}} - \text{Weapon.SpreadRecoveryPerSec} \cdot \Delta t)$.
-   - Khi bắn, hướng tia đạn được lấy mẫu đều trong hình đĩa góc $\alpha_{\text{total}}$ (dùng phân phối căn bậc hai $r = \tan(\alpha_{\text{total}}) \sqrt{u_1}$ để tránh tụ tập dày đặc ở tâm).
+   - Each shot accumulates: $\alpha_{\text{bloom}} \leftarrow \min(\alpha_{\text{bloom}} + \text{Weapon.SpreadPerShot},\; \alpha_{\text{bloomMax}})$.
+   - Continuous recovery over time: $\alpha_{\text{bloom}} \leftarrow \max(0,\; \alpha_{\text{bloom}} - \text{Weapon.SpreadRecoveryPerSec} \cdot \Delta t)$.
+   - When firing, the bullet direction is sampled uniformly within a disk of angle $\alpha_{\text{total}}$ (using the square-root distribution $r = \tan(\alpha_{\text{total}}) \sqrt{u_1}$ to avoid dense clustering at the center).
 
-### 4.4. Đường đạn Hitscan, Pooled Tracer & Hệ thống Hitbox
+### 4.4. Hitscan Ballistics, Pooled Tracer & Hitbox System
 - **Hitscan Pipeline (0 Allocation)**:
-  Sử dụng buffer tĩnh `private readonly RaycastHit[] _hitBuffer = new RaycastHit[16];` và gọi `Physics.RaycastNonAlloc(ray, _hitBuffer, weapon.MaxRange, combatLayerMask, QueryTriggerInteraction.Ignore)`. Sắp xếp cục bộ theo khoảng cách `distance` (insertion sort tại chỗ cho $N \le 16$, 0 GC).
+  Uses the fixed buffer `private readonly RaycastHit[] _hitBuffer = new RaycastHit[16];` and calls `Physics.RaycastNonAlloc(ray, _hitBuffer, weapon.MaxRange, combatLayerMask, QueryTriggerInteraction.Ignore)`. Results are sorted locally by `distance` (in-place insertion sort for $N \le 16$, 0 GC).
 - **Hitbox Multiplier & Armor Mitigation**:
-  Mỗi nhân vật (Player & Bot) có các collider con gắn component nhẹ `FpsHitboxMarker` (không có `Update()`), khai báo `EntityId` và `HitZone`:
-  | Vùng Trúng đạn (`HitZone`) | Hệ số Sát thương ($M_{\text{zone}}$) | Hiệu ứng Phản hồi |
+  Each character (Player & Bot) has child colliders with the lightweight `FpsHitboxMarker` component (no `Update()`), declaring an `EntityId` and a `HitZone`:
+  | Hit Zone (`HitZone`) | Damage Multiplier ($M_{\text{zone}}$) | Feedback Effect |
   | :--- | :--- | :--- |
-  | `Head` | **`2.0x`** | Hitmarker đỏ đậm + âm thanh `sfx_headshot_ding` + icon Headshot trên Killfeed |
-  | `UpperTorso` | **`1.0x`** | Hitmarker trắng + âm thanh `sfx_hitmarker` |
-  | `Limbs` (Tay/Chân) | **`0.75x`** | Hitmarker trắng nhỏ + âm thanh `sfx_hitmarker` |
-- **Công thức Sát thương Cuối cùng & Giảm trừ Giáp (Armor)**:
+  | `Head` | **`2.0x`** | Deep red hitmarker + `sfx_headshot_ding` sound + Headshot icon on the Killfeed |
+  | `UpperTorso` | **`1.0x`** | White hitmarker + `sfx_hitmarker` sound |
+  | `Limbs` (Arms/Legs) | **`0.75x`** | Small white hitmarker + `sfx_hitmarker` sound |
+- **Final Damage Formula & Armor Mitigation**:
   $$D_{\text{raw}} = \text{DamageAtDistance}(d) \times M_{\text{zone}}$$
-  Nếu mục tiêu còn Giáp ($A > 0$) và trúng `Head` hoặc `UpperTorso`:
+  If the target still has Armor ($A > 0$) and is hit in the `Head` or `UpperTorso`:
   $$D_{\text{hp}} = D_{\text{raw}} \times \big(1 - 0.35 \cdot (1 - \text{Weapon.ArmorPenetration})\big), \qquad \Delta A = D_{\text{raw}} \times 0.45$$
-  Giáp thực tế giảm $\min(A, \Delta A)$; sát thương dư nếu giáp vỡ không bị mất.
+  Actual armor loss is $\min(A, \Delta A)$; excess damage when the armor breaks is not lost.
 
 ---
 
 ## 5. Weapon MasterData & Loadout Economy
 
-### 5.1. Kiến trúc MasterData (`IConfigRepository<string, WeaponConfig>`)
-Tuân thủ quy tắc MasterData vs SaveData của `GameCore.Abstractions`:
-- `WeaponConfig : IConfigRecord<string>` là dữ liệu tĩnh bất biến (read-only), khởi tạo từ JSON/ScriptableObject vào `WeaponConfigRepository : IConfigRepository<string, WeaponConfig>`.
-- Trạng thái thay đổi của khẩu súng trong trận đấu (số đạn trong băng, đạn dự trữ, thời gian nạp còn lại) lưu ở struct/class runtime `WeaponRuntimeState` thuộc `FpsWeaponBallisticsService` — **không bao giờ ghi đè `WeaponConfig`**.
+### 5.1. MasterData Architecture (`IConfigRepository<string, WeaponConfig>`)
+Follows the MasterData vs SaveData rule of `GameCore.Abstractions`:
+- `WeaponConfig : IConfigRecord<string>` is immutable static data (read-only), loaded from JSON/ScriptableObject into `WeaponConfigRepository : IConfigRepository<string, WeaponConfig>`.
+- The weapon's changing state during a match (rounds in magazine, reserve ammo, remaining reload time) is stored in the runtime struct/class `WeaponRuntimeState` owned by `FpsWeaponBallisticsService` — it **never overwrites `WeaponConfig`**.
 
 ```csharp
 public sealed class WeaponConfig : IConfigRecord<string>
@@ -269,10 +271,10 @@ public sealed class WeaponConfig : IConfigRecord<string>
     public float HeadshotMultiplier { get; init; } // Default 2.0f
     public float ArmorPenetration { get; init; }   // 0.0f .. 1.0f
     public float RoundsPerMinute { get; init; }
-    public int PelletsPerShot { get; init; }       // 1 cho Rifle/SMG/Sniper, 8 cho Shotgun
+    public int PelletsPerShot { get; init; }       // 1 for Rifle/SMG/Sniper, 8 for Shotgun
     public float FalloffStartMeters { get; init; }
     public float FalloffEndMeters { get; init; }
-    public float MinDamageRatio { get; init; }     // Tỉ lệ sát thương tối thiểu ở FalloffEnd
+    public float MinDamageRatio { get; init; }     // Minimum damage ratio at FalloffEnd
     public int MagazineSize { get; init; }
     public int MaxReserveAmmo { get; init; }
     public float TacticalReloadSeconds { get; init; }
@@ -291,49 +293,49 @@ public sealed class WeaponConfig : IConfigRecord<string>
 }
 ```
 
-### 5.2. Bảng Thông số Cân bằng 4 Vũ khí Chính (MasterData Matrix)
-| Tham số | `rifle_m4x` (Vanguard M4X) | `smg_vector9` (Vector-9 PDW) | `sniper_awp7` (AWP-7 Marksman) | `shotgun_m870` (M870 Breacher) |
+### 5.2. Balance Table for the 4 Primary Weapons (MasterData Matrix)
+| Parameter | `rifle_m4x` (Vanguard M4X) | `smg_vector9` (Vector-9 PDW) | `sniper_awp7` (AWP-7 Marksman) | `shotgun_m870` (M870 Breacher) |
 | :--- | :--- | :--- | :--- | :--- |
-| **Phân loại & Chế độ bắn** | Rifle / `Auto` | SMG / `Auto` | Sniper / `SemiAuto` | Shotgun / `Pump` |
-| **Giá mua / Thưởng hạ gục** | `2,700 Cr` / `+300 Cr` | `1,500 Cr` / `+600 Cr` | `4,200 Cr` / `+200 Cr` | `1,800 Cr` / `+700 Cr` |
+| **Category & Fire Mode** | Rifle / `Auto` | SMG / `Auto` | Sniper / `SemiAuto` | Shotgun / `Pump` |
+| **Price / Kill Reward** | `2,700 Cr` / `+300 Cr` | `1,500 Cr` / `+600 Cr` | `4,200 Cr` / `+200 Cr` | `1,800 Cr` / `+700 Cr` |
 | **Base Damage × Pellets** | `32 × 1` | `22 × 1` | `95 × 1` | `18 × 8` (Max `144`) |
 | **Headshot (2.0x) / Armor Pen** | `64` / `0.78` | `44` / `0.55` | `190` / `0.95` | `36/pellet` / `0.50` |
-| **Tốc độ bắn (RPM / Cooldown)** | `650 RPM` (`0.092s`) | `920 RPM` (`0.065s`) | `46 RPM` (`1.30s`) | `75 RPM` (`0.80s`) |
+| **Fire Rate (RPM / Cooldown)** | `650 RPM` (`0.092s`) | `920 RPM` (`0.065s`) | `46 RPM` (`1.30s`) | `75 RPM` (`0.80s`) |
 | **Falloff Start → End (Min %)** | `18m → 45m` (`72%`) | `10m → 30m` (`50%`) | `40m → 80m` (`90%`) | `6m → 18m` (`30%`) |
-| **Băng đạn / Dự trữ** | `30 / 90` | `32 / 128` | `5 / 20` | `6 / 24` (Shell-by-shell) |
-| **Reload (Tactical / Empty)** | `1.85s / 2.25s` | `1.45s / 1.75s` | `2.60s / 3.00s` | `0.48s/viên` + `0.35s` pump |
+| **Magazine / Reserve** | `30 / 90` | `32 / 128` | `5 / 20` | `6 / 24` (Shell-by-shell) |
+| **Reload (Tactical / Empty)** | `1.85s / 2.25s` | `1.45s / 1.75s` | `2.60s / 3.00s` | `0.48s/shell` + `0.35s` pump |
 | **Equip Time / Move Mult** | `0.55s` / `0.94` | `0.35s` / `1.00` | `0.85s` / `0.82` | `0.50s` / `0.92` |
 | **Spread (Hip / ADS / +Shot)** | `1.4° / 0.25° / 0.38°` | `1.8° / 0.55° / 0.28°` | `6.5° / 0.04° / 1.5°` | `4.8° / 3.6° / 0.9°` |
 | **Recoil (Pitch / Yaw / Recov)** | `1.55° / 0.65° / 10.5` | `0.95° / 0.85° / 13.0` | `4.80° / 0.90° / 6.5` | `3.60° / 1.20° / 8.0` |
 
-*(Ghi chú: Người chơi luôn mang sẵn khẩu súng lục dự phòng miễn phí `pistol_p9` — SemiAuto `380 RPM`, `28 dmg`, `12/48`, `0 Cr` — ở phím `4` để tránh trạng thái hết đạn hoàn toàn).*
+*(Note: The player always carries a free backup pistol, `pistol_p9` — SemiAuto `380 RPM`, `28 dmg`, `12/48`, `0 Cr` — on key `4` to avoid ever being completely out of ammo.)*
 
-### 5.3. Công thức Giảm Sát thương theo Khoảng cách (Piecewise Linear Falloff)
+### 5.3. Distance Damage Falloff Formula (Piecewise Linear Falloff)
 $$\text{DamageAtDistance}(d) = \begin{cases} D_{\text{base}}, & d \le D_{\text{start}} \\ D_{\text{base}} \cdot \text{Lerp}\left(1.0,\; R_{\min},\; \dfrac{d - D_{\text{start}}}{D_{\text{end}} - D_{\text{start}}}\right), & D_{\text{start}} < d < D_{\text{end}} \\ D_{\text{base}} \cdot R_{\min}, & d \ge D_{\text{end}} \end{cases}$$
 
-### 5.4. Máy Trạng thái Nạp đạn & Ngoại lệ Hủy Nạp đạn (Reload Cancel)
-- **Tactical vs Empty Reload**: Nếu `AmmoInMag > 0`, thời gian nạp dùng `TacticalReloadSeconds`; nếu `AmmoInMag == 0`, dùng `EmptyReloadSeconds` (cộng thêm thao tác lên đạn).
-- **Shell-by-Shell Reload (`shotgun_m870`)**: Nạp từng viên sau mỗi `0.48s`. Nếu người chơi bấm **LMB (Bắn)** khi đã có ít nhất `1` viên trong ống, hệ thống hủy nạp đạn tức thì, chờ `0.15s` khép nòng và bắn ngay.
-- **Weapon Switch Cancel**: Đổi súng bằng phím `1/2/3/4` hoặc cuộn chuột trong khi đang nạp sẽ **hủy ngay `ReloadTimer`** mà **không cộng đạn** (trừ khi đã vượt qua ngưỡng commit `85%` đối với Tactical Reload).
-- **Sprint-to-Reload Rule**: Bấm Sprint trong lúc đang nạp đạn **hủy Sprint** (ưu tiên hoàn thành nạp đạn), trừ khi người chơi đổi súng; bắn khi băng đạn còn 0 sẽ tự kích hoạt Auto-Reload sau `0.15s`.
+### 5.4. Reload State Machine & Reload Cancel Exceptions
+- **Tactical vs Empty Reload**: If `AmmoInMag > 0`, the reload uses `TacticalReloadSeconds`; if `AmmoInMag == 0`, it uses `EmptyReloadSeconds` (which includes chambering a round).
+- **Shell-by-Shell Reload (`shotgun_m870`)**: Loads one shell every `0.48s`. If the player presses **LMB (Fire)** with at least `1` shell in the tube, the system cancels the reload immediately, waits `0.15s` to close the action, and fires right away.
+- **Weapon Switch Cancel**: Switching weapons with keys `1/2/3/4` or the mouse wheel during a reload **cancels the `ReloadTimer` immediately** and **adds no ammo** (unless the `85%` commit threshold of a Tactical Reload has been passed).
+- **Sprint-to-Reload Rule**: Pressing Sprint during a reload **cancels the Sprint** (finishing the reload has priority) unless the player switches weapons; firing with an empty magazine triggers Auto-Reload after `0.15s`.
 
-### 5.5. Hệ thống Kinh tế & Buy/Loadout Menu
-- **Nguồn thu Credit (`FpsEconomyService`)**:
-  - Khởi đầu trận (Round 1): `1,600 Cr` (đủ mua SMG hoặc Shotgun + Light Armor, buộc phải lựa chọn chiến thuật).
-  - Thưởng thắng vòng: `+2,800 Cr`.
-  - Thưởng thua vòng (Loss Streak Anti-Snowball): `1,800 + 400 × min(lossStreak - 1, 3)` (tối đa `3,000 Cr`).
-  - Thưởng hạ gục: theo `WeaponConfig.KillReward` (cộng thêm `+100 Cr` nếu Headshot).
-  - Giáp chiến thuật (`Armor_Full` = `100 AP`): Giá `800 Cr` (mua bổ sung khi giáp hỏng giá `450 Cr`).
-- **Quy tắc Mua sắm**: Chỉ mở `FpsBuyMenuView` (phím `B`) trong `FpsBuyPhaseState` (`10 giây` đầu vòng) hoặc `FpsWarmupState`. Khi đồng hồ BuyPhase chạm `0`, menu tự đóng an toàn qua `IUIService.CloseAsync<FpsBuyMenuView>()` và khóa lại con trỏ chuột.
+### 5.5. Economy System & Buy/Loadout Menu
+- **Credit Sources (`FpsEconomyService`)**:
+  - Match start (Round 1): `1,600 Cr` (enough for an SMG or a Shotgun + Light Armor, forcing a tactical choice).
+  - Round win reward: `+2,800 Cr`.
+  - Round loss reward (Loss Streak Anti-Snowball): `1,800 + 400 × min(lossStreak - 1, 3)` (maximum `3,000 Cr`).
+  - Kill reward: per `WeaponConfig.KillReward` (plus `+100 Cr` for a Headshot).
+  - Tactical armor (`Armor_Full` = `100 AP`): costs `800 Cr` (replacing damaged armor costs `450 Cr`).
+- **Buying Rules**: `FpsBuyMenuView` (key `B`) only opens during `FpsBuyPhaseState` (the first `10 seconds` of the round) or `FpsWarmupState`. When the BuyPhase timer reaches `0`, the menu closes itself safely through `IUIService.CloseAsync<FpsBuyMenuView>()` and the cursor is locked again.
 
 ---
 
 ## 6. Tactical AI Bot Architecture
 
-### 6.1. Điều phối Tập trung Pure-C# (`FpsBotBrainSystem : ITickable`)
-Tuyệt đối **không gắn `Update()` trên từng AI Bot**. Toàn bộ 1–6 Bot được quản lý trong mảng cố định `FpsBotAgent[] _bots` bên trong `FpsBotBrainSystem` (đăng ký trong `SceneScope`), cập nhật tập trung trong `Tick(float deltaTime)` nên tự động đóng băng khi Pause và chạy chậm chính xác khi `ITimeService.TimeScale = 0.25f` (Killcam).
+### 6.1. Centralized Pure-C# Coordination (`FpsBotBrainSystem : ITickable`)
+**Never attach `Update()` to individual AI Bots**. All 1–6 Bots are managed in the fixed array `FpsBotAgent[] _bots` inside `FpsBotBrainSystem` (registered in the `SceneScope`) and updated centrally in `Tick(float deltaTime)`, so they freeze automatically on Pause and slow down accurately when `ITimeService.TimeScale = 0.25f` (Killcam).
 
-### 6.2. Biểu đồ Trạng thái AI Bot (Bot FSM)
+### 6.2. AI Bot State Diagram (Bot FSM)
 ```mermaid
 stateDiagram-v2
     [*] --> Patrol
@@ -356,50 +358,50 @@ stateDiagram-v2
     Respawn --> Patrol: "Warmup Respawn Timer OR Next Round Start"
 ```
 
-### 6.3. Hệ thống Nhận thức (Perception — Line-of-Sight & Thính giác)
-- **Tối ưu Quét Tầm nhìn (Staggered LOS Raycast)**: Thay vì raycast toàn bộ Bot mỗi frame, chia lịch quét `PerceptionInterval = 0.12s` lệch pha giữa các Bot (`botIndex * 0.02s`).
-- Mỗi lần quét kiểm tra 3 điều kiện tuần tự (rẻ nhất trước):
-  1. Khoảng cách bình phương $\|\mathbf{p}_{\text{target}} - \mathbf{p}_{\text{bot}}\|^2 \le R_{\text{sight}}^2$ (`38m`).
-  2. Góc nón tầm nhìn $\text{dot}(\hat{\mathbf{f}}_{\text{bot}}, \hat{\mathbf{d}}) \ge \cos(\text{FOV}/2)$ (FOV `115°`, hoặc `360°` nếu vừa nhận sát thương hoặc nghe tiếng súng trong bán kính `16m`).
-  3. 2 tia `Physics.RaycastNonAlloc` không cấp phát từ mắt Bot tới `Head` và `UpperTorso` của mục tiêu.
-- **Last Known Position (LKP) Memory**: Khi mất tầm nhìn, Bot ghi nhớ vị trí cuối cùng trong `4.5s` để tiến đánh bọc sườn hoặc giữ góc (pre-aim) thay vì quên mục tiêu ngay lập tức.
+### 6.3. Perception System (Perception — Line-of-Sight & Hearing)
+- **Optimized Vision Scanning (Staggered LOS Raycast)**: Instead of raycasting for every Bot each frame, scans run at `PerceptionInterval = 0.12s`, offset between Bots (`botIndex * 0.02s`).
+- Each scan checks 3 conditions in order (cheapest first):
+  1. Squared distance $\|\mathbf{p}_{\text{target}} - \mathbf{p}_{\text{bot}}\|^2 \le R_{\text{sight}}^2$ (`38m`).
+  2. Vision cone angle $\text{dot}(\hat{\mathbf{f}}_{\text{bot}}, \hat{\mathbf{d}}) \ge \cos(\text{FOV}/2)$ (FOV `115°`, or `360°` if the Bot has just taken damage or heard gunfire within `16m`).
+  3. 2 allocation-free `Physics.RaycastNonAlloc` rays from the Bot's eyes to the target's `Head` and `UpperTorso`.
+- **Last Known Position (LKP) Memory**: After losing sight, the Bot remembers the last position for `4.5s` so it can flank or hold the angle (pre-aim) instead of forgetting the target immediately.
 
-### 6.4. Độ trễ Phản xạ, Sai số Ngắm & Thang Độ khó (Difficulty Scaling)
-Bot không được phép "aimbot khóa đầu tức thì". Khi mới phát hiện mục tiêu, Bot phải đợi `ReactionDelay` trước phát bắn đầu tiên và cộng nhiễu hướng ngắm theo phân phối chuẩn 2D (Aim Error Cone):
+### 6.4. Reaction Delay, Aim Error & Difficulty Scaling
+Bots must never "instantly aimbot the head". On first spotting a target, a Bot must wait for `ReactionDelay` before its first shot and adds 2D normally distributed noise to its aim direction (Aim Error Cone):
 
-| Cấp Độ khó | `ReactionDelay` | `AimErrorDeg` | `HeadshotChance` | `BurstLength` | `StrafeAgility` |
+| Difficulty | `ReactionDelay` | `AimErrorDeg` | `HeadshotChance` | `BurstLength` | `StrafeAgility` |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Recruit** | `0.55s` | `4.2°` | `8%` | `2–3 viên` | Thấp (đứng yên khi bắn) |
-| **Tactical (Mặc định)** | `0.32s` | `2.4°` | `18%` | `3–5 viên` | Trung bình (đổi hướng mỗi `0.7s`) |
-| **Veteran** | `0.20s` | `1.4°` | `30%` | `4–6 viên` | Cao (counter-strafe giữa burst) |
-| **Ace** | `0.13s` | `0.8°` | `42%` | `4–7 viên` | Rất cao + chủ động đổi góc flank |
+| **Recruit** | `0.55s` | `4.2°` | `8%` | `2–3 rounds` | Low (stands still while firing) |
+| **Tactical (Default)** | `0.32s` | `2.4°` | `18%` | `3–5 rounds` | Medium (changes direction every `0.7s`) |
+| **Veteran** | `0.20s` | `1.4°` | `30%` | `4–6 rounds` | High (counter-strafes between bursts) |
+| **Ace** | `0.13s` | `0.8°` | `42%` | `4–7 rounds` | Very high + actively changes flanking angles |
 
-### 6.5. Chấm điểm Vật che chắn (Cover Utility Scoring) & Vai trò Tổ đội
-Arena định nghĩa sẵn 24 `TacticalCoverNode` (baking vị trí + vector pháp tuyến mặt che) trong `FpsArenaSpatialIndex`. Khi Bot chuyển sang `TakeCover`:
+### 6.5. Cover Utility Scoring & Squad Roles
+The arena predefines 24 `TacticalCoverNode` entries (baked position + normal vector of the cover face) in `FpsArenaSpatialIndex`. When a Bot switches to `TakeCover`:
 $$\text{CoverScore}(C_k) = 4.0 \cdot \mathbb{I}[\text{BlocksThreatLOS}(C_k, \mathbf{p}_{\text{threat}})] - 0.15 \cdot \text{dist}(\mathbf{p}_{\text{bot}}, C_k) - 6.0 \cdot \mathbb{I}[\text{Occupied}(C_k)] + 1.5 \cdot \text{OptimalWeaponRangeFit}(C_k)$$
-- **Squad Roles**: Đầu mỗi vòng, `FpsBotBrainSystem` phân công động cho 4 AI Bot: `1 Entry Fragger` (đẩy Mid), `1 Anchor` (giữ A-Connector với Rifle/Sniper), `2 Flankers` (luồn qua B-Warehouse).
+- **Squad Roles**: At the start of each round, `FpsBotBrainSystem` dynamically assigns roles to the 4 AI Bots: `1 Entry Fragger` (pushes Mid), `1 Anchor` (holds A-Connector with a Rifle/Sniper), `2 Flankers` (slip through B-Warehouse).
 
-### 6.6. Cơ chế Tự phục hồi khi Kẹt góc (Stuck-Recovery Edge Case)
-- Mỗi Bot giữ một bộ giám sát dịch chuyển (`StuckWatchdog`): ghi nhận vị trí mốc sau mỗi `0.6s` khi đang ở trạng thái di chuyển (`Patrol`, `TakeCover`, `Strafe`).
-- Nếu quãng đường thực di chuyển `< 0.28m` liên tiếp trong 2 chu kỳ (`1.2s`):
-  1. **Mức 1 (`StuckCount == 1`)**: Cộng vector trượt tiếp tuyến $\pm 90°$ theo mặt va chạm + nhảy nhẹ (`stepOffset` assist) trong `0.4s`.
-  2. **Mức 2 (`StuckCount == 2`)**: Bỏ qua Waypoint hiện tại, chọn lại Node gần nhất có đường thẳng thông thoáng (LOS clear).
-  3. **Mức 3 (`StuckCount >= 3`)**: Chuyển mượt sang vị trí Node hợp lệ gần nhất cách đó $\le 2.5\text{m}$ (chỉ kích hoạt khi ngoài tầm nhìn Player để không gây hiện tượng giật hình) và ghi log cảnh báo `ILogService.Warning("Bot unstuck triggered", "AI")`.
+### 6.6. Automatic Recovery When Stuck in a Corner (Stuck-Recovery Edge Case)
+- Each Bot keeps a movement monitor (`StuckWatchdog`) that records a reference position every `0.6s` while in a moving state (`Patrol`, `TakeCover`, `Strafe`).
+- If the distance actually moved is `< 0.28m` for 2 consecutive cycles (`1.2s`):
+  1. **Level 1 (`StuckCount == 1`)**: Add a $\pm 90°$ tangential slide vector along the collision surface + a small hop (`stepOffset` assist) for `0.4s`.
+  2. **Level 2 (`StuckCount == 2`)**: Skip the current Waypoint and pick the nearest Node with an unobstructed straight path (LOS clear).
+  3. **Level 3 (`StuckCount >= 3`)**: Move smoothly to the nearest valid Node within $\le 2.5\text{m}$ (only triggered outside the Player's view to avoid visible popping) and write the warning log `ILogService.Warning("Bot unstuck triggered", "AI")`.
 
 ---
 
 ## 7. Match & Round Flow
 
-### 7.1. Chuỗi Khởi động `AsyncBootPipeline`
-Khi game khởi chạy, `FpsArenaAppBootstrapper.OnBootCompletedAsync` chạy `AsyncBootPipeline` báo tiến độ qua `BootProgressEvent`:
-1. **Step 1 — Validate & Core Init** (`weight: 0.15`): `ServiceContainer.Validate()`, khởi tạo `AudioLibrarySO` và `UICatalogSO`.
-2. **Step 2 — `ParallelBootStep("PreloadCore")`** (`weight: 0.55`): Chạy song song 3 tác vụ độc lập:
-   - Nạp `WeaponConfigRepository` (MasterData JSON).
-   - Nạp `FpsCareerProfile` từ `IStorageService.LoadAsync(..., StorageOptions.Secure("FPS_Career"))` + Settings từ `StorageOptions.Prefs()`.
-   - Prewarm Pool bằng `IPrefabPoolService.PrewarmAsync(..., itemsPerFrame: 4)` tránh spike khung hình.
-3. **Step 3 — Scene & UI Ready** (`weight: 0.30`): Gọi `ISceneLoader.LoadAsync` nạp `Demo1_FPSArena` với `WithMinDuration(0.8f)` và `WithActivationGate` mở màn hình fade, sau đó kích hoạt `AsyncStateMachine`.
+### 7.1. `AsyncBootPipeline` Boot Sequence
+When the game starts, `FpsArenaAppBootstrapper.OnBootCompletedAsync` runs the `AsyncBootPipeline` and reports progress through `BootProgressEvent`:
+1. **Step 1 — Validate & Core Init** (`weight: 0.15`): `ServiceContainer.Validate()`, initialize `AudioLibrarySO` and `UICatalogSO`.
+2. **Step 2 — `ParallelBootStep("PreloadCore")`** (`weight: 0.55`): Runs 3 independent tasks in parallel:
+   - Load `WeaponConfigRepository` (MasterData JSON).
+   - Load `FpsCareerProfile` from `IStorageService.LoadAsync(..., StorageOptions.Secure("FPS_Career"))` + Settings from `StorageOptions.Prefs()`.
+   - Prewarm Pools with `IPrefabPoolService.PrewarmAsync(..., itemsPerFrame: 4)` to avoid frame spikes.
+3. **Step 3 — Scene & UI Ready** (`weight: 0.30`): Call `ISceneLoader.LoadAsync` to load `Demo1_FPSArena` with `WithMinDuration(0.8f)` and a `WithActivationGate` screen fade, then start the `AsyncStateMachine`.
 
-### 7.2. Biểu đồ Chuyển trạng thái Trận đấu (`AsyncStateMachine`)
+### 7.2. Match State Transition Diagram (`AsyncStateMachine`)
 ```mermaid
 stateDiagram-v2
     [*] --> BootPipeline
@@ -414,90 +416,90 @@ stateDiagram-v2
     FpsMatchSummaryState --> FpsWarmupState: "Rematch Clicked"
 ```
 
-### 7.3. Đặc tả Từng State (`IState` / `IState<TPayload>`)
-| State Class | Interface | Thời lượng | Hành vi `EnterAsync` / `Tick` / `ExitAsync` |
+### 7.3. Per-State Specification (`IState` / `IState<TPayload>`)
+| State Class | Interface | Duration | `EnterAsync` / `Tick` / `ExitAsync` Behavior |
 | :--- | :--- | :--- | :--- |
-| **`FpsWarmupState`** | `IState`, `ITickable` | `8.0s` (hoặc nhấn `Space` bỏ qua) | Cho phép di chuyển, bắn thử, hồi sinh vô hạn sau `2.0s`, khóa cộng điểm Career. Khóa con trỏ chuột. |
-| **`FpsBuyPhaseState`** | `IState`, `ITickable` | `10.0s` | Reset vị trí Spawn Player & AI, hồi full HP (`100`), giữ súng sống sót từ vòng trước, mở rào chắn vô hình quanh Spawn. Cho phép nhấn `B` mở `FpsBuyMenuView`. Đếm ngược 3-2-1 bằng `AudioChannel.Voice`. |
-| **`FpsCombatRoundState`** | `IState`, `ITickable` | `75.0s` | Hạ rào Spawn, kích hoạt `FpsBotBrainSystem` toàn phần, đóng `FpsBuyMenuView` nếu đang mở. Lắng nghe `EntityEliminatedEvent` để kiểm tra điều kiện quét sạch đội hình. |
-| **`FpsSlowMoKillcamState`** | `IState<KillcamPayload>`, `IUnscaledTickable` | `1.6s` (Unscaled) | Gọi `_time.SetTimeScale(0.25f, syncUnityTimeScale: false)`, hạ pitch SFX xuống `0.55`, hiển thị Banner "FINAL ELIMINATION", lên lịch kết thúc bằng `_time.ScheduleAfter(1.6f, ..., useUnscaledTime: true)`. Ở `ExitAsync`, **luôn khôi phục** `_time.SetTimeScale(1.0f)` trong khối `finally`. |
-| **`FpsRoundEndState`** | `IState<RoundResultPayload>`, `ITickable` | `3.5s` | Cộng tỷ số, chia Credit thưởng thắng/thua/streak, kích hoạt `FpsRoundBannerView`, gọi `IAutoSaveService.MarkDirty(...)` cập nhật thống kê vòng. Kiểm tra điều kiện Win (`>= 4` vòng, nếu `3-3` vào Overtime cách biệt 2 vòng). |
-| **`FpsMatchSummaryState`** | `IState<MatchSummaryPayload>` | Chờ người chơi | Mở khóa chuột (`CursorLockMode.None`), tắt Input chiến đấu, mở `FpsMatchSummaryView` hiển thị MVP, K/D/A, Accuracy, Headshot %, XP nhận được; gọi `await _autoSave.FlushAllAsync(ct)` đảm bảo dữ liệu đã xuống đĩa. |
+| **`FpsWarmupState`** | `IState`, `ITickable` | `8.0s` (or press `Space` to skip) | Allows movement, practice shooting, and unlimited respawns after `2.0s`; Career scoring is disabled. Locks the cursor. |
+| **`FpsBuyPhaseState`** | `IState`, `ITickable` | `10.0s` | Resets Player & AI Spawn positions, restores full HP (`100`), keeps weapons that survived the previous round, and raises invisible barriers around the Spawns. Allows pressing `B` to open `FpsBuyMenuView`. 3-2-1 countdown through `AudioChannel.Voice`. |
+| **`FpsCombatRoundState`** | `IState`, `ITickable` | `75.0s` | Lowers the Spawn barriers, fully activates `FpsBotBrainSystem`, and closes `FpsBuyMenuView` if open. Listens to `EntityEliminatedEvent` to check the team-wipe condition. |
+| **`FpsSlowMoKillcamState`** | `IState<KillcamPayload>`, `IUnscaledTickable` | `1.6s` (Unscaled) | Calls `_time.SetTimeScale(0.25f, syncUnityTimeScale: false)`, lowers SFX pitch to `0.55`, shows the "FINAL ELIMINATION" banner, and schedules its end with `_time.ScheduleAfter(1.6f, ..., useUnscaledTime: true)`. In `ExitAsync`, **always restores** `_time.SetTimeScale(1.0f)` inside a `finally` block. |
+| **`FpsRoundEndState`** | `IState<RoundResultPayload>`, `ITickable` | `3.5s` | Updates the score, distributes win/loss/streak Credits, shows `FpsRoundBannerView`, and calls `IAutoSaveService.MarkDirty(...)` to update round statistics. Checks the Win condition (`>= 4` rounds; at `3-3`, Overtime requires a 2-round lead). |
+| **`FpsMatchSummaryState`** | `IState<MatchSummaryPayload>` | Waits for the player | Unlocks the mouse (`CursorLockMode.None`), disables combat Input, and opens `FpsMatchSummaryView` showing MVP, K/D/A, Accuracy, Headshot %, and XP earned; calls `await _autoSave.FlushAllAsync(ct)` to make sure the data has reached disk. |
 
 ---
 
 ## 8. Multi-Canvas MVP UI & HUD Spec
 
-### 8.1. Cấu hình Multi-Canvas & Phân tầng `UILayer`
-Khởi tạo bằng `UIModuleInstaller(uiCatalogSO, UIRootConfig.LandscapeOverlay)` (Reference Resolution `1920 × 1080`, `MatchWidthOrHeight = 0.5f`). Tất cả View đều là **Dumb View** (`UIViewBase`), toàn bộ logic đăng ký `ReactiveValue` / `ReactiveList` / `IEventBus` nằm trong `UIPresenterBase<TView, TModel>` sử dụng `Subscriptions` (`SubscriptionBag`) và `Assets` (`IAssetScope`).
+### 8.1. Multi-Canvas Configuration & `UILayer` Layering
+Initialized with `UIModuleInstaller(uiCatalogSO, UIRootConfig.LandscapeOverlay)` (Reference Resolution `1920 × 1080`, `MatchWidthOrHeight = 0.5f`). Every View is a **Dumb View** (`UIViewBase`); all `ReactiveValue` / `ReactiveList` / `IEventBus` subscription logic lives in `UIPresenterBase<TView, TModel>` using `Subscriptions` (`SubscriptionBag`) and `Assets` (`IAssetScope`).
 
-| View Class | Presenter Class | `UILayer` | `ViewClosePolicy` | `IsSceneBound` | Ghi chú Kỹ thuật |
+| View Class | Presenter Class | `UILayer` | `ViewClosePolicy` | `IsSceneBound` | Technical Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`FpsHudView`** | `FpsHudPresenter` | `Screen` | `CanvasToggle` | `true` | Luôn nằm sẵn trong trận; không bao giờ gọi `SetActive(false)` để tránh spike `Canvas.BuildBatch`. |
-| **`FpsBuyMenuView`** | `FpsBuyMenuPresenter` | `Popup` | `HideAndCache` | `true` | Implement `IBackHandler`; mở bằng phím `B`, đóng bằng `B` hoặc `ESC`. |
-| **`FpsScoreboardView`** | `FpsScoreboardPresenter` | `Overlay` | `CanvasToggle` | `true` | Giữ phím `Tab` để bật, thả phím để tắt — `CanvasToggle` cho tốc độ mở `0.0ms`, 0 LayoutRebuild. |
-| **`FpsPauseSettingsView`** | `FpsPauseSettingsPresenter` | `Popup` | `HideAndCache` | `false` | Implement `IBackHandler`; điều khiển Pause, Audio Sliders, Mouse Sensitivity, Crosshair Color. |
-| **`FpsRoundBannerView`** | `FpsRoundBannerPresenter` | `Toast` | `HideAndCache` | `true` | Dùng `IUIService.EnqueueAsync(..., priority: 100)` hiển thị lần lượt thông báo vòng đấu không chồng đè. |
-| **`FpsMatchSummaryView`** | `FpsMatchSummaryPresenter` | `Screen` | `DestroyAndRelease` | `true` | Chỉ mở cuối trận; giải phóng hoàn toàn RAM & Texture khi đóng. |
-| **`FpsFadeOverlayView`** | *(Direct `UIViewBase`)* | `Blocker` | `CanvasToggle` | `false` | Dùng làm `ActivationGate` cho `ISceneLoader`, chặn raycast khi chuyển cảnh. |
+| **`FpsHudView`** | `FpsHudPresenter` | `Screen` | `CanvasToggle` | `true` | Always present during the match; never calls `SetActive(false)`, avoiding `Canvas.BuildBatch` spikes. |
+| **`FpsBuyMenuView`** | `FpsBuyMenuPresenter` | `Popup` | `HideAndCache` | `true` | Implements `IBackHandler`; opens with `B`, closes with `B` or `ESC`. |
+| **`FpsScoreboardView`** | `FpsScoreboardPresenter` | `Overlay` | `CanvasToggle` | `true` | Hold `Tab` to show, release to hide — `CanvasToggle` gives a `0.0ms` open time and 0 LayoutRebuild. |
+| **`FpsPauseSettingsView`** | `FpsPauseSettingsPresenter` | `Popup` | `HideAndCache` | `false` | Implements `IBackHandler`; controls Pause, Audio Sliders, Mouse Sensitivity, Crosshair Color. |
+| **`FpsRoundBannerView`** | `FpsRoundBannerPresenter` | `Toast` | `HideAndCache` | `true` | Uses `IUIService.EnqueueAsync(..., priority: 100)` to show round announcements one after another without overlap. |
+| **`FpsMatchSummaryView`** | `FpsMatchSummaryPresenter` | `Screen` | `DestroyAndRelease` | `true` | Opens only at the end of the match; fully releases RAM & Textures when closed. |
+| **`FpsFadeOverlayView`** | *(Direct `UIViewBase`)* | `Blocker` | `CanvasToggle` | `false` | Serves as the `ActivationGate` for `ISceneLoader`, blocking raycasts during scene transitions. |
 
-### 8.2. Đặc tả Các Thành phần HUD Chiến thuật (`FpsHudView` + `FpsHudPresenter`)
+### 8.2. Tactical HUD Component Specification (`FpsHudView` + `FpsHudPresenter`)
 1. **Dynamic Crosshair & Hitmarker**:
-   - 4 vạch chữ thập dịch chuyển theo độ rộng tâm ngắm $g_{\text{px}}$ tính từ góc tản đạn thực tế $\alpha_{\text{total}}$:
+   - 4 crosshair lines move apart by the gap $g_{\text{px}}$, calculated from the actual spread angle $\alpha_{\text{total}}$:
      $$g_{\text{px}} = g_{\text{base}} + k_{\text{fov}} \cdot \tan(\alpha_{\text{total}}) \cdot \frac{H_{\text{screen}}}{2 \cdot \tan(\text{FOV}/2)}$$
-   - **Hitmarker**: Khi nhận `DamageAppliedEvent` với `attackerId == LocalPlayerId`:
-     - Body/Limb hit: Chớp chữ `X` trắng trong `0.12s`, scale `1.0 → 1.15 → 1.0`.
-     - Headshot (`HitZone.Head`): Chớp chữ `X` đôi màu đỏ thẫm `#FF2E43` trong `0.18s`, scale `1.35`, cộng thêm viền lóe nhẹ.
-2. **Directional Damage Vignette (Chỉ hướng Sát thương 360°)**:
-   - Tính góc tương đối giữa hướng nhìn ngang của Player ($\hat{\mathbf{f}}_{xz}$) và vector hướng về kẻ bắn ($\mathbf{d}_{xz} = \mathbf{p}_{\text{attacker}} - \mathbf{p}_{\text{player}}$):
+   - **Hitmarker**: On receiving `DamageAppliedEvent` with `attackerId == LocalPlayerId`:
+     - Body/Limb hit: Flash a white `X` for `0.12s`, scale `1.0 → 1.15 → 1.0`.
+     - Headshot (`HitZone.Head`): Flash a double `X` in deep red `#FF2E43` for `0.18s`, scale `1.35`, plus a subtle flare outline.
+2. **Directional Damage Vignette (360° damage direction)**:
+   - Compute the relative angle between the Player's horizontal view direction ($\hat{\mathbf{f}}_{xz}$) and the vector toward the shooter ($\mathbf{d}_{xz} = \mathbf{p}_{\text{attacker}} - \mathbf{p}_{\text{player}}$):
      $$\phi = \text{SignedAngle}(\hat{\mathbf{f}}_{xz},\; \mathbf{d}_{xz},\; \mathbf{y}_{\text{up}})$$
-   - Xoay cung tròn báo sát thương quanh tâm màn hình theo góc $-\phi$, hiển thị alpha tỷ lệ với `Clamp01(damage / 45f)` và mờ dần trong `0.75s` (hỗ trợ tối đa 3 cung đồng thời từ pool UI cục bộ).
+   - Rotate the damage arc around the screen center by $-\phi$, with alpha proportional to `Clamp01(damage / 45f)`, fading out over `0.75s` (supports up to 3 simultaneous arcs from a local UI pool).
 3. **Vitals, Ammo & Reload Progress Bar**:
-   - Bind trực tiếp qua `IReadOnlyReactiveValue<int>` (`Hp`, `Armor`, `AmmoInMag`, `ReserveAmmo`, `Credits`) và `IReadOnlyReactiveValue<float>` (`ReloadProgress01`) trong `Subscriptions`.
-   - Khi `AmmoInMag <= 25% MagazineSize`, chữ số đạn chuyển cam/đỏ nhấp nháy nhẹ; khi `Hp <= 30`, kích hoạt pulse vignette đỏ nhẹ ở viền màn hình.
+   - Bound directly through `IReadOnlyReactiveValue<int>` (`Hp`, `Armor`, `AmmoInMag`, `ReserveAmmo`, `Credits`) and `IReadOnlyReactiveValue<float>` (`ReloadProgress01`) in `Subscriptions`.
+   - When `AmmoInMag <= 25% MagazineSize`, the ammo digits turn orange/red and pulse gently; when `Hp <= 30`, a subtle red pulse vignette appears at the screen edges.
 4. **Tactical Radar / Minimap**:
-   - Render nền sơ đồ 2D tĩnh của Arena (`44m × 36m`), xoay theo Yaw của Player (`Head-Up Mode`), chuyển đổi tọa độ thế giới sang tọa độ bản đồ:
+   - Renders a static 2D arena map as the background (`44m × 36m`), rotated by the Player's Yaw (`Head-Up Mode`), converting world coordinates to map coordinates:
      $$\mathbf{u}_{\text{radar}} = \mathbf{R}(-\theta_{\text{yaw}}) \cdot \frac{(\mathbf{p}_{\text{entity}} - \mathbf{p}_{\text{player}})_{xz}}{R_{\text{radar}}}$$
-   - Clamp các điểm ngoài bán kính $R_{\text{radar}} = 22\text{m}$ dính vào viền radar.
-   - Bot địch chỉ hiện chấm đỏ trên radar khi: (a) nằm trong tầm nhìn trực tiếp của Player/Đồng đội, HOẶC (b) vừa nổ súng (tạo ping đỏ mờ dần sau `1.8s`).
+   - Points outside the radius $R_{\text{radar}} = 22\text{m}$ are clamped to the edge of the radar.
+   - Enemy Bots appear as red dots on the radar only when: (a) they are in direct sight of the Player/a Teammate, OR (b) they have just fired (creating a red ping that fades after `1.8s`).
 5. **Killfeed (`ReactiveList<KillfeedEntry>`)**:
-   - Lưu tối đa 5 dòng gần nhất trong `ReactiveList<KillfeedEntry>` (cập nhật bằng struct `CollectionChangedEvent<KillfeedEntry>` — 0 GC).
-   - Mỗi mục hiển thị: `[KillerName] [WeaponIcon] [HeadshotBadge?] [VictimName]`, tự xóa sau `4.5s` qua `ITimeService.ScheduleAfter`.
-6. **Pause, Settings & Luồng `GoBackAsync` + `IBackHandler`**:
-   - Khi người chơi nhấn `ESC`: gọi `await _ui.GoBackAsync(ct)`:
-     1. Nếu `FpsBuyMenuView` đang mở → `HandleBack()` trả về `true`, đóng BuyMenu và khóa lại con trỏ chuột (không Pause game).
-     2. Nếu `FpsPauseSettingsView` đang mở → `HandleBack()` lưu Settings, gọi `_time.SetPaused(false)`, khóa lại chuột và đóng PauseMenu.
-     3. Nếu không có Popup nào mở và đang trong trận → mở `FpsPauseSettingsView`, gọi `_time.SetPaused(true)`, mở khóa chuột (`CursorLockMode.None`).
-   - Sliders trong Settings điều chỉnh trực tiếp `_audio.SetChannelVolume(AudioChannel.Music / Sfx / Ui / Voice, val)` (tự lưu PlayerPrefs) và `FpsSettingsService.SetMouseSensitivity(val)`.
+   - Stores at most the 5 latest entries in `ReactiveList<KillfeedEntry>` (updated through the `CollectionChangedEvent<KillfeedEntry>` struct — 0 GC).
+   - Each entry shows `[KillerName] [WeaponIcon] [HeadshotBadge?] [VictimName]` and removes itself after `4.5s` through `ITimeService.ScheduleAfter`.
+6. **Pause, Settings & the `GoBackAsync` + `IBackHandler` Flow**:
+   - When the player presses `ESC`: call `await _ui.GoBackAsync(ct)`:
+     1. If `FpsBuyMenuView` is open → `HandleBack()` returns `true`, closes the BuyMenu, and locks the cursor again (the game is not paused).
+     2. If `FpsPauseSettingsView` is open → `HandleBack()` saves Settings, calls `_time.SetPaused(false)`, locks the mouse again, and closes the PauseMenu.
+     3. If no Popup is open and a match is running → open `FpsPauseSettingsView`, call `_time.SetPaused(true)`, and unlock the mouse (`CursorLockMode.None`).
+   - Sliders in Settings directly adjust `_audio.SetChannelVolume(AudioChannel.Music / Sfx / Ui / Voice, val)` (saved automatically to PlayerPrefs) and `FpsSettingsService.SetMouseSensitivity(val)`.
 
 ---
 
 ## 9. 3D Spatial Audio & VFX Pipeline
 
-### 9.1. Quy chuẩn Procedural WAV & `AudioLibrarySO`
-Để demo chạy được ngay với 0 phụ thuộc bên thứ ba nhưng vẫn đạt chuẩn thương mại, bộ tài nguyên âm thanh gồm các file WAV `44.1kHz, 16-bit PCM` (được tạo bằng Editor Procedural Audio Synthesizer hoặc thay thế trực tiếp bằng studio WAV) được đăng ký trong `AudioLibrarySO` kèm `ChannelMixerBinding` cho `AudioMixer` (`Master → Music / Sfx / Ui / Ambience / Voice`).
+### 9.1. Procedural WAV Standard & `AudioLibrarySO`
+So the demo runs immediately with 0 third-party dependencies while still meeting commercial standards, the audio set consists of `44.1kHz, 16-bit PCM` WAV files (generated by the Editor Procedural Audio Synthesizer or replaced directly with studio WAVs), registered in `AudioLibrarySO` with a `ChannelMixerBinding` for the `AudioMixer` (`Master → Music / Sfx / Ui / Ambience / Voice`).
 
-| Audio Key (`Id`) | `AudioChannel` | `DefaultVolume` | `PitchVariance` | `CooldownSeconds` | `MaxPolyphony` | `SpatialBlend` | Mô tả & Đặc trưng Âm học |
+| Audio Key (`Id`) | `AudioChannel` | `DefaultVolume` | `PitchVariance` | `CooldownSeconds` | `MaxPolyphony` | `SpatialBlend` | Description & Acoustic Character |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `sfx_gun_rifle` | `Sfx` | `0.85` | `0.06` | `0.05s` | `6` | `1.0` (3D) | Transient nổ giòn 120ms + đuôi kim loại 220ms |
-| `sfx_gun_smg` | `Sfx` | `0.78` | `0.08` | `0.04s` | `6` | `1.0` (3D) | Tiếng nổ ngắn sắc 75ms, tần số trung-cao |
-| `sfx_gun_sniper` | `Sfx` | `0.95` | `0.03` | `0.25s` | `3` | `1.0` (3D) | Sub-bass punch 80Hz + vang dội đấu trường 650ms |
-| `sfx_gun_shotgun` | `Sfx` | `0.92` | `0.05` | `0.20s` | `4` | `1.0` (3D) | Bùng nổ dải rộng + tiếng lên đạn pump |
-| `sfx_reload_mag` | `Sfx` | `0.65` | `0.04` | `0.15s` | `3` | `0.8` (3D) | Tháo/lắp băng đạn cơ khí |
-| `sfx_footstep_concrete` | `Sfx` | `0.42` | `0.12` | `0.18s` | `4` | `1.0` (3D) | Tiếng bước chân nhám, giảm 60% âm lượng khi Crouch |
-| `sfx_impact_metal` | `Sfx` | `0.55` | `0.15` | `0.04s` | `5` | `1.0` (3D) | Ricochet kim loại khi đạn đập vào cover/tường |
-| `sfx_hitmarker` | `Ui` | `0.70` | `0.05` | `0.03s` | `3` | `0.0` (2D) | Click giòn tần số 2.4kHz xác nhận trúng đạn |
-| `sfx_headshot_ding` | `Ui` | `0.90` | `0.02` | `0.05s` | `2` | `0.0` (2D) | Tiếng chuông kim loại "dink" đặc trưng khi Headshot |
-| `vo_round_start` / `vo_win` | `Voice` | `0.90` | `0.00` | `0.50s` | `1` | `0.0` (2D) | Announcer báo pha trận đấu |
-| `bgm_arena_tension` | `Music` | `0.45` | `0.00` | `0.00s` | `1` | `0.0` (2D) | Nhạc nền điện tử cường độ thấp, cross-fade `0.8s` |
+| `sfx_gun_rifle` | `Sfx` | `0.85` | `0.06` | `0.05s` | `6` | `1.0` (3D) | Crisp 120ms transient blast + 220ms metallic tail |
+| `sfx_gun_smg` | `Sfx` | `0.78` | `0.08` | `0.04s` | `6` | `1.0` (3D) | Short, sharp 75ms shot in the mid-high range |
+| `sfx_gun_sniper` | `Sfx` | `0.95` | `0.03` | `0.25s` | `3` | `1.0` (3D) | 80Hz sub-bass punch + 650ms arena reverb |
+| `sfx_gun_shotgun` | `Sfx` | `0.92` | `0.05` | `0.20s` | `4` | `1.0` (3D) | Wide-band blast + pump-action sound |
+| `sfx_reload_mag` | `Sfx` | `0.65` | `0.04` | `0.15s` | `3` | `0.8` (3D) | Mechanical magazine removal/insertion |
+| `sfx_footstep_concrete` | `Sfx` | `0.42` | `0.12` | `0.18s` | `4` | `1.0` (3D) | Gritty footsteps, 60% quieter when crouching |
+| `sfx_impact_metal` | `Sfx` | `0.55` | `0.15` | `0.04s` | `5` | `1.0` (3D) | Metallic ricochet when bullets hit cover/walls |
+| `sfx_hitmarker` | `Ui` | `0.70` | `0.05` | `0.03s` | `3` | `0.0` (2D) | Crisp 2.4kHz click confirming a hit |
+| `sfx_headshot_ding` | `Ui` | `0.90` | `0.02` | `0.05s` | `2` | `0.0` (2D) | Signature metallic "dink" on a Headshot |
+| `vo_round_start` / `vo_win` | `Voice` | `0.90` | `0.00` | `0.50s` | `1` | `0.0` (2D) | Announcer calling the match phase |
+| `bgm_arena_tension` | `Music` | `0.45` | `0.00` | `0.00s` | `1` | `0.0` (2D) | Low-intensity electronic background music, cross-fade `0.8s` |
 
-- **3D Attenuation**: Các tiếng súng của AI phát qua `_audio.PlayAtPositionAsync(key, muzzleWorldPos, opt, ct)` với Rolloff tuyến tính/logarithmic (`MinDistance = 3m`, `MaxDistance = 42m`). Tiếng súng của Local Player giảm `SpatialBlend = 0.15` để luôn đầy đặn ở cả 2 tai.
-- **Slow-Mo Audio Sync**: Trong `FpsSlowMoKillcamState`, mọi phát âm `Sfx` mới đều nhân `opt.Pitch *= 0.55f`; `AudioMixer` kích hoạt LowPass Filter snapshot (`Cutoff = 1,400 Hz`) tạo cảm giác điện ảnh rõ rệt.
+- **3D Attenuation**: AI gunshots play through `_audio.PlayAtPositionAsync(key, muzzleWorldPos, opt, ct)` with linear/logarithmic Rolloff (`MinDistance = 3m`, `MaxDistance = 42m`). The Local Player's gunshots lower `SpatialBlend = 0.15` so they always sound full in both ears.
+- **Slow-Mo Audio Sync**: In `FpsSlowMoKillcamState`, every new `Sfx` playback multiplies `opt.Pitch *= 0.55f`; the `AudioMixer` activates a LowPass Filter snapshot (`Cutoff = 1,400 Hz`) for a distinctly cinematic feel.
 
-### 9.2. Cấu hình Pooling VFX (`PoolCatalogSO`)
-Mọi VFX và Tracer được đăng ký với `PoolLimitMode.RecycleOldest` và gắn `SceneBound = true` (`RegisterSceneBoundGroup`) để tự động giải phóng khi rời đấu trường:
+### 9.2. VFX Pooling Configuration (`PoolCatalogSO`)
+All VFX and Tracers are registered with `PoolLimitMode.RecycleOldest` and marked `SceneBound = true` (`RegisterSceneBoundGroup`) so they are released automatically on leaving the arena:
 
-| Pool Group | Asset / Prefab Key | `PrewarmCount` | `MaxSize` | `LimitMode` | `SpreadItemsPerFrame` | Tuổi thọ (`DespawnAfter`) |
+| Pool Group | Asset / Prefab Key | `PrewarmCount` | `MaxSize` | `LimitMode` | `SpreadItemsPerFrame` | Lifetime (`DespawnAfter`) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `FPS_Tracers` | `vfx_bullet_tracer` | `24` | `48` | `RecycleOldest` | `6` | `0.09s` |
 | `FPS_Muzzle` | `vfx_muzzle_flash` | `12` | `24` | `RecycleOldest` | `4` | `0.05s` |
@@ -505,25 +507,25 @@ Mọi VFX và Tracer được đăng ký với `PoolLimitMode.RecycleOldest` và
 | `FPS_HitFX` | `vfx_hit_burst` | `16` | `32` | `RecycleOldest` | `4` | `0.40s` |
 | `FPS_Decals` | `vfx_bullet_hole` | `30` | `60` | `RecycleOldest` | `6` | `12.0s` |
 
-Tất cả các Prefab trên implement `IPoolable` (`OnSpawned()` reset `ParticleSystem.Clear()` + `Play()`, `OnDespawned()` gọi `Stop(true, StopBehavior.StopEmittingAndClear)` và reset transform).
+All of the Prefabs above implement `IPoolable` (`OnSpawned()` resets with `ParticleSystem.Clear()` + `Play()`; `OnDespawned()` calls `Stop(true, StopBehavior.StopEmittingAndClear)` and resets the transform).
 
 ---
 
 ## 10. Persistence, Career Stats & Settings
 
-### 10.1. Chiến lược Lưu trữ Đa vị trí (`IStorageService`)
-| Dữ liệu | Model Class | `StorageOptions` | Cơ chế Kích hoạt |
+### 10.1. Multi-Location Storage Strategy (`IStorageService`)
+| Data | Model Class | `StorageOptions` | Trigger |
 | :--- | :--- | :--- | :--- |
-| **Hồ sơ Sự nghiệp (Career)** | `FpsCareerProfileData : IVersionedData` | `StorageOptions.Secure(subFolder: "FPS_Career", compress: true)` (JSON + GZip + AES-256 + `.tmp`/`.bak` atomic swap tại `PersistentData`) | `IAutoSaveService.MarkDirty("career_profile", () => _profile.CloneSnapshot(), opt, debounceSeconds: 1.5f)` mỗi khi kết thúc vòng hoặc hạ gục. |
-| **Cài đặt Người dùng** | `FpsUserSettingsData : IVersionedData` | `StorageOptions.Prefs(encrypt: false)` (`PlayerPrefs`, đọc/ghi tức thì < 1ms) | Lưu ngay khi người dùng thả thanh trượt Volume/Sensitivity hoặc đóng Settings. |
-| **Xuất Báo cáo Trận đấu** | `FpsMatchExportReport` | `StorageOptions.Custom(exportDir, StorageFormat.Json)` hoặc `StorageFormat.Xml` | Nút **Export Match Stats** trên `FpsMatchSummaryView` (dùng cho QA/Leaderboard telemetry). |
+| **Career Profile** | `FpsCareerProfileData : IVersionedData` | `StorageOptions.Secure(subFolder: "FPS_Career", compress: true)` (JSON + GZip + AES-256 + `.tmp`/`.bak` atomic swap in `PersistentData`) | `IAutoSaveService.MarkDirty("career_profile", () => _profile.CloneSnapshot(), opt, debounceSeconds: 1.5f)` at every round end or kill. |
+| **User Settings** | `FpsUserSettingsData : IVersionedData` | `StorageOptions.Prefs(encrypt: false)` (`PlayerPrefs`, instant read/write < 1ms) | Saved as soon as the user releases a Volume/Sensitivity slider or closes Settings. |
+| **Match Report Export** | `FpsMatchExportReport` | `StorageOptions.Custom(exportDir, StorageFormat.Json)` or `StorageFormat.Xml` | The **Export Match Stats** button on `FpsMatchSummaryView` (for QA/Leaderboard telemetry). |
 
-### 10.2. Schema Dữ liệu & Migration (`IVersionedData` + `ISaveMigrator`)
+### 10.2. Data Schema & Migration (`IVersionedData` + `ISaveMigrator`)
 ```csharp
 [Serializable]
 public sealed class FpsCareerProfileData : IVersionedData
 {
-    public int SchemaVersion { get; set; } = 2; // v1 -> v2 bổ sung WeaponMastery & BestWinStreak
+    public int SchemaVersion { get; set; } = 2; // v1 -> v2 adds WeaponMastery & BestWinStreak
     public string PlayerCallsign = "Vanguard-01";
     public int TotalMatchesPlayed;
     public int TotalMatchesWon;
@@ -541,117 +543,117 @@ public sealed class FpsCareerProfileData : IVersionedData
     public List<WeaponCareerStat> WeaponStats = new();
 }
 ```
-- **Schema Migration**: Đăng ký `FpsCareerV1ToV2Migrator : ISaveMigrator` qua `container.RegisterCollectionItem<ISaveMigrator>(...)`. Khi phát hiện save cũ `SchemaVersion == 1`, tự động khởi tạo `WeaponStats`, ước lượng `BestWinStreak = Math.Max(1, TotalMatchesWon > 0 ? 1 : 0)`, nâng `SchemaVersion = 2`, và ghi lại an toàn.
-- **Anti-Corruption & Flush Bảo toàn**:
-  - `AppBootstrapper.OnPauseChanged(true)` và `AppBootstrapper.OnQuitting` gọi đồng bộ `_autoSave.FlushAllImmediate()`.
-  - Nếu file chính bị hỏng do mất điện giữa chừng, `GameCore.Storage` tự động khôi phục từ file `.bak` và giữ lại bản lỗi dưới đuôi `.corrupt` để phục vụ điều tra.
+- **Schema Migration**: Register `FpsCareerV1ToV2Migrator : ISaveMigrator` through `container.RegisterCollectionItem<ISaveMigrator>(...)`. When an old save with `SchemaVersion == 1` is detected, it automatically initializes `WeaponStats`, estimates `BestWinStreak = Math.Max(1, TotalMatchesWon > 0 ? 1 : 0)`, raises `SchemaVersion = 2`, and saves it back safely.
+- **Anti-Corruption & Safe Flush**:
+  - `AppBootstrapper.OnPauseChanged(true)` and `AppBootstrapper.OnQuitting` synchronously call `_autoSave.FlushAllImmediate()`.
+  - If the main file is corrupted by a power loss mid-write, `GameCore.Storage` automatically restores from the `.bak` file and keeps the broken copy with a `.corrupt` extension for investigation.
 
 ---
 
 ## 11. Edge-Case & Performance Engineering Matrix
 
-### 11.1. Ma trận 22 Ngoại lệ Chiến thuật & Kỹ thuật (Edge-Case Matrix)
-| # | Ngoại lệ (Edge Case) | Rủi ro nếu không xử lý | Giải pháp Kiến trúc trong GameCore |
+### 11.1. Matrix of 22 Tactical & Technical Edge Cases
+| # | Edge Case | Risk If Unhandled | Architectural Solution in GameCore |
 | :--- | :--- | :--- | :--- |
-| 1 | **Đổi súng khi đang nạp đạn (Reload-Cancel)** | Đạn vẫn được cộng vào súng mới hoặc súng cũ bị kẹt trạng thái `IsReloading = true` mãi mãi. | Hủy `ReloadState` trong `SwitchWeapon()`, chỉ commit đạn nếu `ReloadProgress >= 0.85f` (Tactical), reset cờ `IsReloading = false` và phát `WeaponReloadStateEvent(Cancelled)`. |
-| 2 | **Bắn súng khi đang mở Pause / BuyMenu** | Click nút UI kích hoạt đồng thời phát bắn, tốn đạn và làm lộ vị trí. | `FpsPlayerControllerService` kiểm tra `IsGameplayInputAllowed = !_time.IsPaused && !_ui.IsOpen<FpsBuyMenuView>() && !_ui.IsOpen<FpsPauseSettingsView>() && _matchFlow.CanFire`. |
-| 3 | **Hai phát bắn chí mạng đồng thời (Trade Kill)** | Cả 2 phe cùng đạt `0 alive` trong 1 frame, gây double-transition trên `AsyncStateMachine`. | `FpsCombatRoundState` dùng cờ `_roundResolved` atomic trong 1 tick; nếu cùng frame chết hết, ưu tiên người có `Timestamp` trước hoặc xử lý `DrawRound` (hoặc Defender Win). |
-| 4 | **Bot Spawn Camping trong Warmup** | Player bị Bot bắn chết liên tục ngay khi vừa hồi sinh. | Hệ thống chấm điểm Spawn tránh LOS địch + kích hoạt `SpawnProtection (2.0s)` miễn sát thương cho tới khi hết giờ hoặc Player tự khai hỏa. |
-| 5 | **Slow-Mo làm đóng băng hoặc lệch nhịp VFX / Audio** | Hiệu ứng nổ giữ quá lâu hoặc đồng hồ Killcam bị chậm 4 lần (thành 6.4s thay vì 1.6s). | `DespawnAfter` chạy theo `ITimeService` (chậm đồng bộ cùng VFX), còn đồng hồ kết thúc `FpsSlowMoKillcamState` dùng `ScheduleAfter(1.6f, ..., useUnscaledTime: true)` và khôi phục `TimeScale = 1f` trong `finally`. |
-| 6 | **Mất/Khóa sai Cursor khi ESC, Pause hoặc Alt-Tab** | Chuột bị khóa khi đang mở Menu hoặc bị lộ con trỏ khi đang quay súng. | Tập trung quản lý tại `FpsCursorService` lắng nghe `AppBootstrapper.OnFocusChanged` và `CursorLockRequestEvent` (sticky); chỉ lock khi `HasFocus && GameplayActive && NoModalOpen`. |
-| 7 | **Spam Double-Click nút UI (Buy / Rematch / Settings)** | Mở trùng 2 Popup, trừ Credit 2 lần hoặc gọi `ChangeStateAsync` hai lần. | `IUIService.OpenAsync` có sẵn in-flight lock chống spam; `FpsBuyMenuPresenter` kiểm tra `_isPurchasePending` + `FpsEconomyService.TryPurchase` thực thi đồng bộ kiểm tra đủ Credit trước khi trừ. |
-| 8 | **Chuyển Scene đột ngột khi đạn/VFX/Killcam đang chạy** | MissingReferenceException trên `DespawnAfter` và rò rỉ tài nguyên Addressables. | `SceneUnloadingEvent` tự dọn mọi Pool đăng ký `RegisterSceneBoundGroup` và UI `IsSceneBound`; `SceneCts.Cancel()` ngắt tức thì mọi `UniTask` trong State Machine. |
-| 9 | **Shotgun 8 viên trúng cùng mục tiêu gây lặp Killfeed** | 1 phát Shotgun bắn chết 1 Bot tạo ra 3–4 dòng Killfeed và cộng 3 lần Kill Reward. | `ApplyDamage` kiểm tra `if (!victim.IsAlive) return;` trước khi xử lý; cộng dồn tổng sát thương của cả 8 pellets trong cùng 1 phát bắn rồi mới phát 1 `EntityEliminatedEvent` duy nhất. |
-| 10 | **Ngồi chui dưới trần thấp rồi thả phím Crouch** | Đầu nhân vật xuyên vào vật thể tĩnh hoặc kẹt `CharacterController`. | `SphereCastNonAlloc` kiểm tra khoảng trống `0.70m` phía trên đầu trước khi tăng `controller.height`; giữ `IsCrouching = true` cho đến khi thoát khỏi gầm. |
-| 11 | **Kéo chuột ngược khi Recoil Recovery đang chạy** | Camera bị giật ngược xuống đất sau khi ngừng xả đạn. | Trừ trực tiếp lượng kéo chuột đi xuống (pitch down) của người chơi vào biên độ `RecoilTarget.x` trước khi chạy hàm suy giảm phục hồi. |
-| 12 | **Hitbox Đầu và Thân chồng lấn ở góc bắn từ dưới lên** | Raycast trúng vai trước khi tới đầu làm mất Headshot oan ức hoặc ngược lại. | Sắp xếp `RaycastHit[]` theo `distance` gần nhất; thiết kế collider `Head` không bị `UpperTorso` bao trùm phía trước, layer `Hitbox` tách biệt khỏi `CharacterController` collider. |
-| 13 | **Bot kẹt góc tường hoặc kẹt lẫn nhau tại cửa hẹp** | Bot chạy tại chỗ mãi không giao tranh, phá vỡ nhịp vòng đấu. | `StuckWatchdog` 3 cấp (Strafe trượt → Skip Waypoint → Soft Reposition ngoài tầm nhìn) kết hợp lực tách mềm (separation steering) giữa các Bot cùng đội. |
-| 14 | **Cuộn con lăn chuột đổi súng cực nhanh (Scroll Spam)** | `EquipTimer` reset liên tục, âm thanh equip chồng chéo gây vỡ tiếng. | Debounce cuộn chuột `0.08s` trên `IUnscaledTickable`; `AudioClipEntry` của `sfx_equip` cấu hình `CooldownSeconds = 0.12s`, `MaxPolyphony = 1`. |
-| 15 | **Hết đạn hoàn toàn ở súng chính** | Người chơi bấm chuột không có phản hồi, tưởng game bị lỗi. | Phát tiếng cò rỗng `sfx_dryfire` (`Cooldown = 0.20s`), tự động kích hoạt Reload nếu còn đạn dự trữ, hoặc hiển thị gợi ý `[4] SIDEARM` nếu cả dự trữ đều bằng `0`. |
-| 16 | **Bão âm thanh (Audio Polyphony Storm) khi 6 Bot đấu súng** | Quá tải 32+ `AudioSource`, gây clipping và sụt FPS. | `AudioLibrarySO` áp cứng `CooldownSeconds` (`0.04–0.05s`) và `MaxPolyphony` (`3–6`) theo từng Clip ID; `AudioModuleInstaller` cố định Voice Pool `16` nguồn. |
-| 17 | **Mất điện / Kill Process khi đang ghi Career Save** | File save bị ghi dở 0 byte, mất toàn bộ tiến trình người chơi. | `StorageOptions.Secure` kích hoạt `KeepBackup = true`: ghi sang `.tmp` rồi atomic replace, giữ bản `.bak` trước đó và tự động fallback khôi phục khi giải mã thất bại. |
-| 18 | **Giữ phím Tab mở Scoreboard rồi Alt-Tab ra ngoài** | Khi quay lại game, phím `KeyUp` bị lỡ khiến Scoreboard kẹt mở vĩnh viễn. | Lắng nghe `AppBootstrapper.OnFocusChanged(false)` để ép gọi `CloseAsync<FpsScoreboardView>()` ngay lập tức. |
-| 19 | **Điểm địch ngoài phạm vi Minimap** | Icon Bot bay lơ lửng ra khỏi khung tròn Radar che khuất HUD. | Nếu $\|\mathbf{u}_{\text{radar}}\| > 1.0$, chuẩn hóa vector về bán kính `0.95` và chuyển icon sang dạng mũi tên viền mờ. |
-| 20 | **Cảnh Slow-Mo bị hủy giữa chừng do nhấn Restart Match** | `ITimeService.TimeScale` bị giữ kẹt ở `0.25f` sang tận trận mới. | `FpsSlowMoKillcamState.ExitAsync` và `FpsMatchFlowController.Dispose` đều gọi `_time.SetTimeScale(1.0f)` không điều kiện. |
-| 21 | **Giá trị âm / NaN từ Damage hoặc Recoil trên DeltaTime = 0** | Khi `deltaTime == 0` (Pause/Frame spike), phép chia gây `NaN` làm camera biến mất. | Guard `if (deltaTime <= 1e-6f) return;` đầu mọi `Tick`; mọi hàm toán học dùng `Mathf.Clamp` cho góc, HP (`[0, MaxHp]`), và Credit (`[0, 16000]`). |
-| 22 | **Vi phạm Zero-GC trong Hot Path chiến đấu** | GC Spike 2–5ms đúng khoảnh khắc đấu súng 1v1 làm trượt phát bắn quyết định. | Cấm LINQ, cấm `foreach` trên interface, cấm string interpolation trong `Tick`, dùng `RaycastNonAlloc`, `readonly struct IEvent`, và `StringBuilder` / cached string table cho số đạn (`"00"`..`"99"`). |
+| 1 | **Switching weapons during a reload (Reload-Cancel)** | Ammo is still added to the new weapon, or the old weapon stays stuck with `IsReloading = true` forever. | Cancel `ReloadState` in `SwitchWeapon()`, commit ammo only if `ReloadProgress >= 0.85f` (Tactical), reset the flag `IsReloading = false`, and publish `WeaponReloadStateEvent(Cancelled)`. |
+| 2 | **Firing while Pause / BuyMenu is open** | Clicking a UI button also fires a shot, wasting ammo and revealing the player's position. | `FpsPlayerControllerService` checks `IsGameplayInputAllowed = !_time.IsPaused && !_ui.IsOpen<FpsBuyMenuView>() && !_ui.IsOpen<FpsPauseSettingsView>() && _matchFlow.CanFire`. |
+| 3 | **Two simultaneous fatal shots (Trade Kill)** | Both teams reach `0 alive` in 1 frame, causing a double transition on the `AsyncStateMachine`. | `FpsCombatRoundState` uses an atomic `_roundResolved` flag within 1 tick; if everyone dies in the same frame, the earlier `Timestamp` wins, or it is resolved as a `DrawRound` (or Defender Win). |
+| 4 | **Bot Spawn Camping during Warmup** | The Player is repeatedly killed by Bots right after respawning. | Spawn scoring avoids enemy LOS + `SpawnProtection (2.0s)` grants damage immunity until it expires or the Player opens fire. |
+| 5 | **Slow-Mo freezes or desynchronizes VFX / Audio** | Explosion effects linger too long, or the Killcam timer runs 4 times slower (6.4s instead of 1.6s). | `DespawnAfter` runs on `ITimeService` (slowing in sync with the VFX), while the timer that ends `FpsSlowMoKillcamState` uses `ScheduleAfter(1.6f, ..., useUnscaledTime: true)` and restores `TimeScale = 1f` in `finally`. |
+| 6 | **Cursor wrongly released/locked on ESC, Pause, or Alt-Tab** | The mouse is locked while a Menu is open, or the cursor is visible while aiming. | Managed centrally in `FpsCursorService`, which listens to `AppBootstrapper.OnFocusChanged` and `CursorLockRequestEvent` (sticky); it only locks when `HasFocus && GameplayActive && NoModalOpen`. |
+| 7 | **Double-click spam on UI buttons (Buy / Rematch / Settings)** | Opens 2 duplicate Popups, charges Credits twice, or calls `ChangeStateAsync` twice. | `IUIService.OpenAsync` has a built-in in-flight lock against spam; `FpsBuyMenuPresenter` checks `_isPurchasePending` + `FpsEconomyService.TryPurchase` synchronously verifies there are enough Credits before deducting. |
+| 8 | **Sudden Scene change while bullets/VFX/Killcam are active** | MissingReferenceException from `DespawnAfter` and leaked Addressables resources. | `SceneUnloadingEvent` cleans up every Pool registered with `RegisterSceneBoundGroup` and all `IsSceneBound` UI; `SceneCts.Cancel()` immediately stops every `UniTask` in the State Machine. |
+| 9 | **8 Shotgun pellets hitting one target duplicate the Killfeed** | 1 Shotgun blast that kills 1 Bot creates 3–4 Killfeed lines and grants 3 Kill Rewards. | `ApplyDamage` checks `if (!victim.IsAlive) return;` before processing; total damage from all 8 pellets of one shot is accumulated before publishing a single `EntityEliminatedEvent`. |
+| 10 | **Crouching under a low ceiling, then releasing Crouch** | The character's head clips into static geometry, or the `CharacterController` gets stuck. | `SphereCastNonAlloc` checks the `0.70m` of clearance above the head before increasing `controller.height`; `IsCrouching = true` is kept until the character leaves the low space. |
+| 11 | **Pulling the mouse down during Recoil Recovery** | The camera snaps down toward the ground after firing stops. | Subtract the player's downward mouse movement (pitch down) directly from the `RecoilTarget.x` amplitude before running the recovery decay function. |
+| 12 | **Head and Torso hitboxes overlap when shot from below** | The raycast hits the shoulder before the head, unfairly denying a Headshot, or vice versa. | Sort `RaycastHit[]` by nearest `distance`; design the `Head` collider so `UpperTorso` does not cover it from the front; keep the `Hitbox` layer separate from the `CharacterController` collider. |
+| 13 | **Bots stuck in a wall corner or on each other in a narrow doorway** | Bots run in place forever without fighting, breaking the round's pacing. | 3-level `StuckWatchdog` (sliding Strafe → Skip Waypoint → Soft Reposition out of view) combined with soft separation steering between teammate Bots. |
+| 14 | **Very fast weapon switching with the mouse wheel (Scroll Spam)** | `EquipTimer` resets constantly, and overlapping equip sounds distort. | Debounce the mouse wheel by `0.08s` on `IUnscaledTickable`; configure the `sfx_equip` `AudioClipEntry` with `CooldownSeconds = 0.12s`, `MaxPolyphony = 1`. |
+| 15 | **Primary weapon completely out of ammo** | The player clicks with no response and thinks the game is broken. | Play the empty-trigger sound `sfx_dryfire` (`Cooldown = 0.20s`), automatically Reload if reserve ammo remains, or show the `[4] SIDEARM` hint if the reserve is also `0`. |
+| 16 | **Audio Polyphony Storm when 6 Bots are shooting** | More than 32 `AudioSource` overload the mix, causing clipping and FPS drops. | `AudioLibrarySO` enforces `CooldownSeconds` (`0.04–0.05s`) and `MaxPolyphony` (`3–6`) per Clip ID; `AudioModuleInstaller` fixes the Voice Pool at `16` sources. |
+| 17 | **Power loss / process kill while writing the Career Save** | The save file is left truncated at 0 bytes and the player's entire progress is lost. | `StorageOptions.Secure` enables `KeepBackup = true`: it writes to `.tmp`, then does an atomic replace, keeps the previous `.bak`, and automatically falls back to it when decryption fails. |
+| 18 | **Holding Tab to show the Scoreboard, then Alt-Tabbing out** | On returning to the game, the missed `KeyUp` leaves the Scoreboard stuck open forever. | Listen to `AppBootstrapper.OnFocusChanged(false)` and force an immediate `CloseAsync<FpsScoreboardView>()`. |
+| 19 | **Enemy markers outside the Minimap range** | Bot icons float outside the Radar circle and cover the HUD. | If $\|\mathbf{u}_{\text{radar}}\| > 1.0$, normalize the vector to radius `0.95` and change the icon to a faded edge arrow. |
+| 20 | **Slow-Mo interrupted by pressing Restart Match** | `ITimeService.TimeScale` stays stuck at `0.25f` into the next match. | Both `FpsSlowMoKillcamState.ExitAsync` and `FpsMatchFlowController.Dispose` call `_time.SetTimeScale(1.0f)` unconditionally. |
+| 21 | **Negative / NaN values from Damage or Recoil when DeltaTime = 0** | When `deltaTime == 0` (Pause/Frame spike), a division produces `NaN` and the camera disappears. | Guard every `Tick` with `if (deltaTime <= 1e-6f) return;`; all math functions use `Mathf.Clamp` for angles, HP (`[0, MaxHp]`), and Credits (`[0, 16000]`). |
+| 22 | **Violating Zero-GC in the combat Hot Path** | A 2–5ms GC spike at the exact moment of a 1v1 duel makes the deciding shot miss. | Forbid LINQ, `foreach` over interfaces, and string interpolation in `Tick`; use `RaycastNonAlloc`, `readonly struct IEvent`, and a `StringBuilder` / cached string table for ammo counts (`"00"`..`"99"`). |
 
-### 11.2. Ngân sách Khung hình & Zero-GC Hot Path Budget (Target 120 FPS = 8.33 ms)
-| Hệ thống con (Subsystem) | Ngân sách CPU / Frame | Ngân sách GC Alloc / Frame | Kỹ thuật Đảm bảo |
+### 11.2. Frame Budget & Zero-GC Hot Path Budget (Target 120 FPS = 8.33 ms)
+| Subsystem | CPU Budget / Frame | GC Alloc Budget / Frame | Enabling Technique |
 | :--- | :--- | :--- | :--- |
 | **Player Input + `CharacterController`** | `≤ 0.45 ms` | `0 B` | Pure-C# `ITickable`, cached struct state. |
-| **Ballistics + Hitscan (`RaycastNonAlloc`)** | `≤ 0.35 ms` | `0 B` | Buffer cố định `RaycastHit[16]`, in-place sort, `PoolLimitMode.RecycleOldest`. |
-| **AI Bot Brain (6 Bots Centralized)** | `≤ 0.85 ms` | `0 B` | Staggered LOS (`0.12s`), mảng `FpsBotAgent[6]`, `FpsArenaSpatialIndex` tra cứu O(1)/O(N) nhỏ. |
-| **UI HUD + Radar + Killfeed** | `≤ 0.60 ms` | `0 B` | `ReactiveValue<T>` chỉ đẩy khi giá trị đổi, cached số `"0".."999"`, `CanvasToggle`. |
+| **Ballistics + Hitscan (`RaycastNonAlloc`)** | `≤ 0.35 ms` | `0 B` | Fixed buffer `RaycastHit[16]`, in-place sort, `PoolLimitMode.RecycleOldest`. |
+| **AI Bot Brain (6 Bots Centralized)** | `≤ 0.85 ms` | `0 B` | Staggered LOS (`0.12s`), `FpsBotAgent[6]` array, small O(1)/O(N) `FpsArenaSpatialIndex` lookups. |
+| **UI HUD + Radar + Killfeed** | `≤ 0.60 ms` | `0 B` | `ReactiveValue<T>` only pushes when the value changes, cached numbers `"0".."999"`, `CanvasToggle`. |
 | **3D Audio + VFX Despawn Timers** | `≤ 0.40 ms` | `0 B` | Pooled `AudioSource`, `ITimeService` timer reuse, `MaterialPropertyBlock`. |
-| **Rendering + URP Post-Processing** | `≤ 4.50 ms` | `0 B` | SRP Batcher bật, Static Batching cho Arena Geometry, 1 Overlay Camera cho Viewmodel. |
-| **Dự phòng Hệ thống (Headroom)** | `1.18 ms` | `0 B` | Đảm bảo ổn định 120 FPS (và dư > 8ms cho mục tiêu 60 FPS). |
+| **Rendering + URP Post-Processing** | `≤ 4.50 ms` | `0 B` | SRP Batcher enabled, Static Batching for Arena Geometry, 1 Overlay Camera for the Viewmodel. |
+| **System Headroom** | `1.18 ms` | `0 B` | Keeps 120 FPS stable (and leaves > 8ms spare for a 60 FPS target). |
 
 ---
 
 ## 12. Scene Hierarchy, Prefab Blueprint & Verification Test Plan
 
-### 12.1. Cấu trúc Scene Hierarchy (`Demo1_FPSArena.unity`)
+### 12.1. Scene Hierarchy Structure (`Demo1_FPSArena.unity`)
 ```text
 Demo1_FPSArena.unity
 ├── [Bootstrap]
-│   ├── FpsArenaAppBootstrapper         # Kế thừa AppBootstrapper (RootScope, tạo nếu chưa có)
-│   └── FpsArenaSceneBootstrapper       # Kế thừa SceneScopeBootstrapper (SceneScope trận đấu)
+│   ├── FpsArenaAppBootstrapper         # Inherits AppBootstrapper (RootScope, created if missing)
+│   └── FpsArenaSceneBootstrapper       # Inherits SceneScopeBootstrapper (match SceneScope)
 ├── [Environment_Static]                # Static Batching + Navigation/Cover Baked
 │   ├── Arena_Floor_44x36
 │   ├── Arena_OuterWalls
-│   ├── Lane_A_Connector                # Sightline dài (Sniper/Rifle)
-│   ├── Lane_Mid_Plaza                  # Trụ trung tâm + Low Covers (1.1m)
+│   ├── Lane_A_Connector                # Long sightline (Sniper/Rifle)
+│   ├── Lane_Mid_Plaza                  # Central pillar + Low Covers (1.1m)
 │   ├── Lane_B_Warehouse                # CQB Crates + Shelves
 │   ├── SpawnZone_South_Player          # SpawnPoints[0..3] + BuyBarrier_South
 │   ├── SpawnZone_North_AI              # SpawnPoints[0..3] + BuyBarrier_North
-│   └── TacticalCoverNodes              # 24 điểm FpsCoverNodeMarker (Editor baked)
+│   └── TacticalCoverNodes              # 24 FpsCoverNodeMarker points (Editor baked)
 ├── [Lighting_And_PostFX]
 │   ├── DirectionalLight_Sun
 │   ├── ReflectionProbes_Arena
 │   └── GlobalVolume_TacticalURP
 ├── [Actors_Dynamic]
 │   ├── PlayerRig_Local                 # CharacterController + MainCamera + ViewmodelCamera
-│   └── Bots_Container                  # 4–6 Bot instances quản lý bởi FpsBotBrainSystem
-└── [Runtime_Managed]                   # Sinh tự động bởi GameCore
+│   └── Bots_Container                  # 4–6 Bot instances managed by FpsBotBrainSystem
+└── [Runtime_Managed]                   # Created automatically by GameCore
     ├── GameCore_UIRoot                 # 6 Canvases (Background..Blocker)
     ├── GameCore_AudioRoot              # Pooled 16 AudioSources
     └── GameCore_PoolRoot               # FPS_Tracers, FPS_Muzzle, FPS_Impacts, FPS_HitFX, FPS_Decals
 ```
 
-### 12.2. Bản thiết kế Prefab (Prefab Blueprint)
-| Prefab | Thành phần Bắt buộc | Hợp đồng Framework |
+### 12.2. Prefab Blueprint
+| Prefab | Required Components | Framework Contract |
 | :--- | :--- | :--- |
-| **`PF_FpsPlayerRig`** | `CharacterController`, `MainCamera` (`AudioListener`), `ViewmodelCamera` + `FpsWeaponViewmodelRig` (MuzzleTransform), 3 `FpsHitboxMarker` (khi chơi đối kháng/replay) | Không có `Update()`; được điều khiển bởi `FpsPlayerControllerService`. |
-| **`PF_FpsTacticalBot`** | `CharacterController`, Visual Mesh (`Mat_Bot_Armor_Crimson` + `Mat_Bot_Head_Visor`), `MuzzleTransform`, 3 Collider con gắn `FpsHitboxMarker` (`Head`, `UpperTorso`, `Limbs`) | Không có `Update()`; quản lý tập trung bởi `FpsBotBrainSystem : ITickable`. |
-| **`PF_VfxBulletTracer`** | `LineRenderer` (2 vertices, URP Unlit Additive), `FpsPooledTracer : MonoBehaviour, IPoolable` | Quản lý bởi `IPrefabPoolService` (`FPS_Tracers`, `RecycleOldest`). |
-| **`PF_VfxMuzzleFlash`** | Dual-quad mesh + `PointLight`, `FpsPooledVfx : MonoBehaviour, IPoolable` | Tự tắt ánh sáng sau `0.045s`, `DespawnAfter(0.05s)`. |
-| **`PF_VfxImpactSpark` / `PF_VfxHitBurst`** | `ParticleSystem` (Burst 10–14 hạt), `FpsPooledVfx : MonoBehaviour, IPoolable` | `SceneBound = true`, `RecycleOldest`. |
-| **`PF_UI_FpsHud` / `BuyMenu` / `Scoreboard` / `PauseSettings` / `RoundBanner` / `MatchSummary`** | `RectTransform`, `CanvasGroup`, component kế thừa `UIViewBase` | Đăng ký trong `UICatalogSO`; ghép Presenter qua `IUIService.RegisterPresenterFactory<TView>()`. |
+| **`PF_FpsPlayerRig`** | `CharacterController`, `MainCamera` (`AudioListener`), `ViewmodelCamera` + `FpsWeaponViewmodelRig` (MuzzleTransform), 3 `FpsHitboxMarker` (for versus play/replay) | No `Update()`; driven by `FpsPlayerControllerService`. |
+| **`PF_FpsTacticalBot`** | `CharacterController`, Visual Mesh (`Mat_Bot_Armor_Crimson` + `Mat_Bot_Head_Visor`), `MuzzleTransform`, 3 child Colliders with `FpsHitboxMarker` (`Head`, `UpperTorso`, `Limbs`) | No `Update()`; managed centrally by `FpsBotBrainSystem : ITickable`. |
+| **`PF_VfxBulletTracer`** | `LineRenderer` (2 vertices, URP Unlit Additive), `FpsPooledTracer : MonoBehaviour, IPoolable` | Managed by `IPrefabPoolService` (`FPS_Tracers`, `RecycleOldest`). |
+| **`PF_VfxMuzzleFlash`** | Dual-quad mesh + `PointLight`, `FpsPooledVfx : MonoBehaviour, IPoolable` | Turns its light off after `0.045s`, `DespawnAfter(0.05s)`. |
+| **`PF_VfxImpactSpark` / `PF_VfxHitBurst`** | `ParticleSystem` (Burst of 10–14 particles), `FpsPooledVfx : MonoBehaviour, IPoolable` | `SceneBound = true`, `RecycleOldest`. |
+| **`PF_UI_FpsHud` / `BuyMenu` / `Scoreboard` / `PauseSettings` / `RoundBanner` / `MatchSummary`** | `RectTransform`, `CanvasGroup`, a component inheriting `UIViewBase` | Registered in `UICatalogSO`; paired with a Presenter through `IUIService.RegisterPresenterFactory<TView>()`. |
 
-### 12.3. Kế hoạch Kiểm thử Tự động (Verification Test Plan)
+### 12.3. Automated Verification Test Plan
 
-#### A. EditMode Unit Tests (`GameCore.Tests.EditMode` — Pure C#, chạy < 2 giây)
-| Test Case ID | Đối tượng Kiểm thử | Tiêu chí Nghiệm thu (Assertions) |
+#### A. EditMode Unit Tests (`GameCore.Tests.EditMode` — Pure C#, runs in < 2 seconds)
+| Test Case ID | Test Subject | Acceptance Criteria (Assertions) |
 | :--- | :--- | :--- |
-| `FPS_EM_01` | `ServiceContainer.Validate()` | Toàn bộ RootScope + SceneScope của FPS Arena không có thiếu dependency hoặc circular reference. |
-| `FPS_EM_02` | `WeaponConfigRepository` & Damage Falloff | Xác minh `rifle_m4x`, `smg_vector9`, `sniper_awp7`, `shotgun_m870` trả đúng giá trị ở `d <= D_start`, trung điểm, và `d >= D_end`. |
-| `FPS_EM_03` | Hitbox & Armor Formula | Xác minh `Head = 2.0x`, `UpperTorso = 1.0x`, `Limbs = 0.75x`, và giảm sát thương khi có Armor theo `ArmorPenetration`. |
-| `FPS_EM_04` | Recoil & Spread Recovery | Kiểm tra Pull-Down Compensation không gây overshoot âm; Spread tăng khi di chuyển/nhảy và hồi về `BaseSpread` khi đứng yên. |
-| `FPS_EM_05` | Reload & Reload-Cancel Edge Cases | Đổi súng ở tiến độ `50%` hủy nạp & giữ nguyên đạn cũ; đổi súng ở `90%` commit đạn; Shotgun hủy nạp khi bắn lúc có $\ge 1$ viên. |
-| `FPS_EM_06` | `FpsEconomyService` | Kiểm tra Start Credit (`1600`), trừ tiền mua súng/giáp, từ chối khi không đủ tiền, cộng đúng Loss Streak Bonus tối đa `3000 Cr`. |
-| `FPS_EM_07` | `FpsBotBrainSystem` FSM & Stuck Watchdog | Mock vị trí & LOS: kiểm tra chuyển `Patrol → Engage → TakeCover → Reload`, reaction delay, và kích hoạt unstuck sau `1.2s` không dịch chuyển. |
-| `FPS_EM_08` | `FpsCareerV1ToV2Migrator` & AES Storage | Ghi save v1, đọc lại qua `IStorageService` với `StorageOptions.Secure` xác minh nâng cấp lên v2 bảo toàn toàn bộ K/D và phục hồi từ `.bak` khi file chính bị corrupt. |
+| `FPS_EM_01` | `ServiceContainer.Validate()` | The entire RootScope + SceneScope of FPS Arena has no missing dependencies or circular references. |
+| `FPS_EM_02` | `WeaponConfigRepository` & Damage Falloff | Verify that `rifle_m4x`, `smg_vector9`, `sniper_awp7`, `shotgun_m870` return correct values at `d <= D_start`, the midpoint, and `d >= D_end`. |
+| `FPS_EM_03` | Hitbox & Armor Formula | Verify `Head = 2.0x`, `UpperTorso = 1.0x`, `Limbs = 0.75x`, and damage reduction with Armor according to `ArmorPenetration`. |
+| `FPS_EM_04` | Recoil & Spread Recovery | Check that Pull-Down Compensation causes no negative overshoot; Spread increases when moving/jumping and returns to `BaseSpread` when standing still. |
+| `FPS_EM_05` | Reload & Reload-Cancel Edge Cases | Switching weapons at `50%` progress cancels the reload & keeps the old ammo count; switching at `90%` commits the ammo; the Shotgun cancels its reload when fired with $\ge 1$ shell. |
+| `FPS_EM_06` | `FpsEconomyService` | Check the Start Credit (`1600`), deductions for weapon/armor purchases, rejection when funds are insufficient, and the correct Loss Streak Bonus up to `3000 Cr`. |
+| `FPS_EM_07` | `FpsBotBrainSystem` FSM & Stuck Watchdog | Mock position & LOS: check the `Patrol → Engage → TakeCover → Reload` transitions, reaction delay, and unstuck activation after `1.2s` without movement. |
+| `FPS_EM_08` | `FpsCareerV1ToV2Migrator` & AES Storage | Write a v1 save, read it back through `IStorageService` with `StorageOptions.Secure`, and verify that the upgrade to v2 preserves all K/D data and recovers from `.bak` when the main file is corrupt. |
 
 #### B. PlayMode Integration Tests (`Assets/PlayModeTests/FpsArenaPlayModeTests.cs`)
-| Test Case ID | Kịch bản Tự động (End-to-End PlayMode) | Tiêu chí Nghiệm thu (Assertions) |
+| Test Case ID | Automated Scenario (End-to-End PlayMode) | Acceptance Criteria (Assertions) |
 | :--- | :--- | :--- |
-| `FPS_PM_01` | **Boot & Warmup Flow**: Tải `Demo1_FPSArena.unity`, đợi `AsyncBootPipeline` hoàn tất. | `GameCoreContext.Root != null`, `FpsHudView` mở thành công, 0 Error/Exception trong Console. |
-| `FPS_PM_02` | **BuyPhase & Economy UI**: Vào `FpsBuyPhaseState`, mở `FpsBuyMenuView`, mua `smg_vector9`. | Credit giảm đúng `1,500`, vũ khí đang cầm chuyển thành `smg_vector9`, đóng menu bằng `GoBackAsync()` thành công. |
-| `FPS_PM_03` | **Combat Firing, Hitscan & Pooling Cap**: Bắn liên tục 60 phát vượt `MaxSize = 48` của `FPS_Tracers`. | Tổng số Tracer active không vượt `48` (`RecycleOldest`), đạn giảm chính xác, `WeaponFiredEvent` phát đủ. |
-| `FPS_PM_04` | **Elimination → Slow-Mo Killcam → RoundEnd**: Hạ gục toàn bộ Bot phe địch trong `FpsCombatRoundState`. | `AsyncStateMachine` chuyển sang `FpsSlowMoKillcamState` với `ITimeService.TimeScale == 0.25f`, sau `1.6s` unscaled tự khôi phục `1.0f` và sang `FpsRoundEndState`, Killfeed `ReactiveList` có bản ghi. |
-| `FPS_PM_05` | **Pause, Audio Sliders & `GoBackAsync`**: Nhấn ESC mở `FpsPauseSettingsView`, chỉnh SFX slider về `0.5f`, nhấn ESC lần nữa. | `ITimeService.IsPaused` chuyển `true → false`, `IAudioService.GetChannelVolume(AudioChannel.Sfx) == 0.5f`, bắn trong lúc Pause bị chặn hoàn toàn. |
-| `FPS_PM_06` | **AutoSave Flush & Scene Unload Zero-Leak**: Chuyển sang Scene trống qua `ISceneLoader.LoadSingleAsync`. | File Career Save tồn tại trên đĩa, `SceneUnloadingEvent` dọn sạch toàn bộ Pool `FPS_*` và đóng toàn bộ View `IsSceneBound == true`, 0 exception sau khi unload. |
+| `FPS_PM_01` | **Boot & Warmup Flow**: Load `Demo1_FPSArena.unity` and wait for `AsyncBootPipeline` to finish. | `GameCoreContext.Root != null`, `FpsHudView` opens successfully, 0 Errors/Exceptions in the Console. |
+| `FPS_PM_02` | **BuyPhase & Economy UI**: Enter `FpsBuyPhaseState`, open `FpsBuyMenuView`, buy `smg_vector9`. | Credits drop by exactly `1,500`, the held weapon becomes `smg_vector9`, and the menu closes successfully with `GoBackAsync()`. |
+| `FPS_PM_03` | **Combat Firing, Hitscan & Pooling Cap**: Fire 60 consecutive shots, exceeding the `MaxSize = 48` of `FPS_Tracers`. | The total number of active Tracers never exceeds `48` (`RecycleOldest`), ammo decreases accurately, and every `WeaponFiredEvent` is published. |
+| `FPS_PM_04` | **Elimination → Slow-Mo Killcam → RoundEnd**: Eliminate all enemy Bots in `FpsCombatRoundState`. | `AsyncStateMachine` switches to `FpsSlowMoKillcamState` with `ITimeService.TimeScale == 0.25f`, restores `1.0f` after `1.6s` unscaled, and moves to `FpsRoundEndState`; the Killfeed `ReactiveList` contains the entry. |
+| `FPS_PM_05` | **Pause, Audio Sliders & `GoBackAsync`**: Press ESC to open `FpsPauseSettingsView`, set the SFX slider to `0.5f`, press ESC again. | `ITimeService.IsPaused` changes `true → false`, `IAudioService.GetChannelVolume(AudioChannel.Sfx) == 0.5f`, and firing during Pause is completely blocked. |
+| `FPS_PM_06` | **AutoSave Flush & Scene Unload Zero-Leak**: Switch to an empty Scene through `ISceneLoader.LoadSingleAsync`. | The Career Save file exists on disk, `SceneUnloadingEvent` cleans up all `FPS_*` Pools and closes every View with `IsSceneBound == true`, and there are 0 exceptions after unloading. |
 
 ---
-*Tài liệu này là nguồn chân lý kỹ thuật (Single Source of Truth) cho toàn bộ quá trình triển khai và kiểm thử **Demo 1: Tactical FPS Arena** trên nền tảng `GameCoreFramework`.*
+*This document is the technical Single Source of Truth for the entire implementation and testing of **Demo 1: Tactical FPS Arena** on `GameCoreFramework`.*
