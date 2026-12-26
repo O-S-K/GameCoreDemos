@@ -50,6 +50,11 @@ namespace GameCore.Demo.SurvivorIO
             BindListeners();
         }
 
+        public void ShowBestScore(string store, int rank, int kills)
+        {
+            if (_summaryText != null) _summaryText.text += $"\nBEST ({store}):   #{rank}, {kills} kills";
+        }
+
         public void Render(SurvivorGameOverModel m)
         {
             if (m == null) return;

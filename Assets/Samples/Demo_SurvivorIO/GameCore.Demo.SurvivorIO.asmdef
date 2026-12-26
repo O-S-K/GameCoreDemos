@@ -5,7 +5,10 @@
     "GameCore.Core",
     "GameCore.Modules",
     "UniTask",
-    "GameCore.UIParticle"
+    "GameCore.UIParticle",
+    "GameCore.Input",
+    "GameCore.Platform",
+    "Unity.InputSystem"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
@@ -19,6 +22,16 @@
       "name": "com.gamecore.uiparticle",
       "expression": "",
       "define": "GAMECORE_UIPARTICLE"
+    },
+    {
+      "name": "com.gamecore.input",
+      "expression": "",
+      "define": "GAMECORE_INPUT"
+    },
+    {
+      "name": "com.gamecore.platform",
+      "expression": "",
+      "define": "GAMECORE_PLATFORM"
     }
   ],
   "noEngineReferences": false

@@ -9,6 +9,12 @@ using GameCore.Pooling;
 using GameCore.Scene;
 using GameCore.Storage;
 using GameCore.UI;
+#if GAMECORE_INPUT
+using GameCore.Inputs;
+#endif
+#if GAMECORE_PLATFORM
+using GameCore.Platforms;
+#endif
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -64,10 +70,18 @@ namespace GameCore.Demo.SurvivorIO
                     .Install(new AudioModuleInstaller(audioLib));
             }
 
+#if GAMECORE_INPUT
+            container.Install(new InputModuleInstaller());
+#endif
+#if GAMECORE_PLATFORM
+            container.Install(new PlatformModuleInstaller(null)); // no store configured: scores and achievements stay on this device
+#endif
+
             // 1-line auto-wired registration (zero 9-parameter lambda boilerplate!)
             container.Register<IConfigRepository<string, UpgradeConfig>, UpgradeConfigRepository>();
             container.Register<SurvivorRunState>();
             container.Register<SurvivorPauseCoordinator>();
+            container.Register<SurvivorInput>();
             container.Register<SurvivorSimulationSystem>();
         }
 
@@ -102,6 +116,32 @@ namespace GameCore.Demo.SurvivorIO
 
             Core.Audio.PlayMusic("bgm_survivor_action", crossFadeSeconds: 0.6f, volume: 0.45f);
             await Core.UI.OpenAsync<SurvivorHudView>(ct: ct);
+            ConnectOptionalPackages(sim);
+        }
+
+        private static void ConnectOptionalPackages(SurvivorSimulationSystem sim)
+        {
+#if GAMECORE_INPUT
+            var input = Core.Get<IInputService>();
+            input.Context = InputContext.Gameplay; // popups switch to UI by themselves
+            Core.Events.Subscribe<GamepadLostEvent>(_ => sim.OpenPauseTalentShop());
+            Core.Events.Subscribe<SurvivorDamageDealtEvent>(e =>
+            {
+                if (e.IsPlayerHit) input.Rumble(0.3f, 0.6f, 0.15f);
+            });
+#endif
+#if GAMECORE_PLATFORM
+            var platform = Core.Get<IPlatformService>();
+            Core.Events.Subscribe<PlatformOverlayEvent>(e =>
+            {
+                if (e.IsOpen) sim.OpenPauseTalentShop();
+            });
+            Core.Events.Subscribe<SurvivorRunEndedEvent>(_ => platform.UnlockAchievement("SURVIVOR_FIRST_RUN"));
+            Core.Events.Subscribe<SurvivorWaveStartedEvent>(e =>
+            {
+                if (e.WaveNumber >= 5) platform.UnlockAchievement("SURVIVOR_WAVE_5");
+            });
+#endif
         }
 
         private SurvivorSceneSetup ResolveOrBuildRuntimeScene()

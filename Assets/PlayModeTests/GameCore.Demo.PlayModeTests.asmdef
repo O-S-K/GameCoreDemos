@@ -9,7 +9,12 @@
     "GameCore.Demo.FPSArena",
     "GameCore.Demo.SurvivorIO",
     "GameCore.Demo.MatchPuzzle",
-    "UniTask"
+    "UniTask",
+    "GameCore.Input",
+    "GameCore.Platform",
+    "UnityEngine.UI",
+    "Unity.InputSystem",
+    "Unity.InputSystem.TestFramework"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
@@ -27,6 +32,16 @@
       "name": "com.gamecore.security",
       "expression": "",
       "define": "GAMECORE_SECURITY"
+    },
+    {
+      "name": "com.gamecore.input",
+      "expression": "",
+      "define": "GAMECORE_INPUT"
+    },
+    {
+      "name": "com.gamecore.platform",
+      "expression": "",
+      "define": "GAMECORE_PLATFORM"
     }
   ],
   "noEngineReferences": false

@@ -38,6 +38,7 @@ namespace GameCore.Demo.SurvivorIO
         private readonly IUIService _ui;
         private readonly IConfigRepository<string, UpgradeConfig> _upgrades;
         private readonly SurvivorPauseCoordinator _pause;
+        private readonly SurvivorInput _input;
 
         /// <summary>
         /// 10x Horde Stress Test multiplier (scales simultaneous enemies, spawn batch, projectile count, and damage by 10x).
@@ -136,6 +137,7 @@ namespace GameCore.Demo.SurvivorIO
             ITimeService time,
             IUIService ui,
             IConfigRepository<string, UpgradeConfig> upgrades,
+            SurvivorInput input,
             SurvivorPauseCoordinator pause = null)
         {
             _state = state;
@@ -145,6 +147,7 @@ namespace GameCore.Demo.SurvivorIO
             _autoSave = autoSave;
             _ui = ui;
             _upgrades = upgrades;
+            _input = input;
             _pause = pause ?? new SurvivorPauseCoordinator(time);
             _autoSave?.RegisterSource("survivor_meta", () => _state.MetaSave, StorageOptions.Secure("Survivor_Meta", compress: true), defaultDebounceSeconds: 2.0f);
         }
@@ -303,28 +306,19 @@ namespace GameCore.Demo.SurvivorIO
         }
 
         // ===========================
-        // UNSCALED TICK (Esc / P Pause Toggle)
+        // UNSCALED TICK (Esc / P / Start Pause Toggle)
         // ===========================
         public void UnscaledTick(float unscaledDt)
         {
             if (_player == null) return;
 
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P))
+            if (_ui.IsOpen<SurvivorPauseTalentPopupView>())
             {
-                if (_ui.IsOpen<SurvivorPauseTalentPopupView>())
-                {
-                    _ui.GoBackAsync().Forget();
-                }
-                else if (!_isRunEnded &&
-                         !_pause.HasLock(PauseReasonLevelUp) &&
-                         !_pause.HasLock(PauseReasonPauseMenu) &&
-                         !_pause.HasLock(PauseReasonGameOver) &&
-                         _ui.PendingPopupCount == 0 &&
-                         !_ui.IsOpen<SurvivorUpgradePopupView>() &&
-                         !_ui.IsOpen<SurvivorGameOverPopupView>())
-                {
-                    OpenPauseTalentShop();
-                }
+                if (_input.ClosePausePressed) _ui.GoBackAsync().Forget();
+            }
+            else if (_input.OpenPausePressed)
+            {
+                OpenPauseTalentShop(); // ignored while another popup is open or waiting
             }
         }
 
@@ -393,9 +387,8 @@ namespace GameCore.Demo.SurvivorIO
 
         private void MovePlayer(float dt)
         {
-            float h = Input.GetAxisRaw("Horizontal");
-            float v = Input.GetAxisRaw("Vertical");
-            Vector3 dir = new Vector3(h, 0f, v);
+            Vector2 move = _input.Move;
+            Vector3 dir = new Vector3(move.x, 0f, move.y);
             if (dir.sqrMagnitude > 0.001f)
             {
                 dir.Normalize();

@@ -3,6 +3,9 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using GameCore.Abstractions;
 using GameCore.UI;
+#if GAMECORE_PLATFORM
+using GameCore.Platforms;
+#endif
 
 namespace GameCore.Demo.SurvivorIO
 {
@@ -35,13 +38,39 @@ namespace GameCore.Demo.SurvivorIO
         private readonly IUIService _ui;
         private SurvivorGameOverModel _model;
 
+#if GAMECORE_PLATFORM
+        private readonly IPlatformService _platform;
+
+        public SurvivorGameOverPopupPresenter(IUIService ui, IPlatformService platform)
+        {
+            _ui = ui;
+            _platform = platform;
+        }
+
+        // Shown when it arrives: a store can take a moment, and Retry must not wait for it.
+        private async UniTaskVoid SendScoreAsync(int kills, CancellationToken ct)
+        {
+            await _platform.SubmitScoreAsync("SURVIVOR_KILLS", kills); // not cancelled by a quick Retry
+            if (ct.IsCancellationRequested) return;
+            var scores = await _platform.GetScoresAsync("SURVIVOR_KILLS", PlatformScoreRange.AroundPlayer, ct: ct);
+            foreach (var score in scores)
+            {
+                if (score.IsPlayer && View != null && !ct.IsCancellationRequested)
+                    View.ShowBestScore(_platform.Name, score.Rank, score.Score);
+            }
+        }
+#else
         public SurvivorGameOverPopupPresenter(IUIService ui) => _ui = ui;
+#endif
 
         protected override UniTask OnOpenAsync(SurvivorGameOverModel model, CancellationToken ct)
         {
             _model = model;
             View.Render(model);
             View.OnRetryClicked += HandleRetry;
+#if GAMECORE_PLATFORM
+            SendScoreAsync(model.Kills, ct).Forget();
+#endif
             return UniTask.CompletedTask;
         }
 
