@@ -59,7 +59,7 @@
         "com.unity.inputsystem": "1.14.0",
         "com.unity.ugui": "1.0.0"
       },
-      "hash": "ec3e7f570b03a5b0f4415ed6e4cb54eba007098d"
+      "hash": "c1bb7cf3f7bac7102d76db70e6962e9b52fd9801"
     },
     "com.gamecore.platform": {
       "version": "https://github.com/O-S-K/GameCorePlatform.git",
@@ -68,7 +68,7 @@
       "dependencies": {
         "com.gamecore.framework": "0.9.0"
       },
-      "hash": "8a5fa1aa9b5511e13950846db612421041e59e25"
+      "hash": "0f82faa22aa25d5b43e4c8bb4867c436e683bb48"
     },
     "com.gamecore.security": {
       "version": "https://github.com/O-S-K/GameCoreSecurity.git",
