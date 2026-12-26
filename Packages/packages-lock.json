@@ -96,7 +96,7 @@
       "dependencies": {
         "com.unity.ugui": "1.0.0"
       },
-      "hash": "9b9f71fe7af6136252f8e01bff8f4d34b1c0f425"
+      "hash": "78fe8e9e6d3d3f117232f97f4f4dba6e1887e2e8"
     },
     "com.gamecore.uianimation": {
       "version": "https://github.com/O-S-K/GameCoreUIAnimation.git",
