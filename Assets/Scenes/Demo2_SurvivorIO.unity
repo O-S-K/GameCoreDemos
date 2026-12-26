@@ -2091,6 +2091,8 @@ MonoBehaviour:
   _audioLibrary: {fileID: 11400000, guid: 8c12017d1df1b3244a0e4fe1e8b8f8bd, type: 2}
   _uiCatalog: {fileID: 11400000, guid: 7704dc80eb07ec14e9e0488f725a6cb3, type: 2}
   _poolCatalog: {fileID: 11400000, guid: 797d0a5e30de29e458b632b0b20e1e5e, type: 2}
+  _inputSettings: {fileID: 11400000, guid: ad173e9cd53e484fa9a82fa786f452c6, type: 2}
+  _platformSettings: {fileID: 11400000, guid: 045cc91eca414b12870a30bb2ec67370, type: 2}
   _arenaRoot: {fileID: 1610278091}
   _playerRig: {fileID: 1866504062}
   _topDownCamera: {fileID: 879388231}

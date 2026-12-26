@@ -30,6 +30,12 @@ namespace GameCore.Demo.SurvivorIO
         [SerializeField] private AudioLibrarySO _audioLibrary;
         [SerializeField] private UICatalogSO _uiCatalog;
         [SerializeField] private PoolCatalogSO _poolCatalog;
+#if GAMECORE_INPUT
+        [SerializeField] private GameCoreInputSettings _inputSettings;
+#endif
+#if GAMECORE_PLATFORM
+        [SerializeField] private PlatformSettings _platformSettings;
+#endif
 
         [Header("Scene Rig References")]
         [SerializeField] private Transform _arenaRoot;
@@ -71,10 +77,10 @@ namespace GameCore.Demo.SurvivorIO
             }
 
 #if GAMECORE_INPUT
-            container.Install(new InputModuleInstaller());
+            container.Install(new InputModuleInstaller(_inputSettings));
 #endif
 #if GAMECORE_PLATFORM
-            container.Install(new PlatformModuleInstaller(null)); // no store configured: scores and achievements stay on this device
+            container.Install(new PlatformModuleInstaller(_platformSettings)); // without a store, scores and achievements stay on this device
 #endif
 
             // 1-line auto-wired registration (zero 9-parameter lambda boilerplate!)

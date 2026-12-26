@@ -714,6 +714,8 @@ public static class SurvivorSceneBuilder
         so.FindProperty("_audioLibrary").objectReferenceValue = audioLib;
         so.FindProperty("_uiCatalog").objectReferenceValue = uiCatalog;
         so.FindProperty("_poolCatalog").objectReferenceValue = poolCatalog;
+        AssignIfPresent(so, "_inputSettings", "Survivor_InputSettings");
+        AssignIfPresent(so, "_platformSettings", "Survivor_PlatformSettings");
         so.FindProperty("_arenaRoot").objectReferenceValue = arenaRoot.transform;
         so.FindProperty("_playerRig").objectReferenceValue = heroInstance.transform;
         so.FindProperty("_topDownCamera").objectReferenceValue = cam;
@@ -744,6 +746,14 @@ public static class SurvivorSceneBuilder
             out _);
 
         EditorSceneManager.SaveScene(scene, ScenePath);
+    }
+
+    // The fields exist only while com.gamecore.input / com.gamecore.platform are installed.
+    private static void AssignIfPresent(SerializedObject so, string field, string asset)
+    {
+        var property = so.FindProperty(field);
+        if (property != null)
+            property.objectReferenceValue = AssetDatabase.LoadAssetAtPath<ScriptableObject>($"Assets/Demos/SurvivorIO/Configs/{asset}.asset");
     }
 
     private static void PlaceBoundaryPillar(Transform parent, Vector3 pos, Material matPillar, Material matFlame, bool isTorch)
