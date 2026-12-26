@@ -68,7 +68,7 @@
       "dependencies": {
         "com.gamecore.framework": "0.9.0"
       },
-      "hash": "0f82faa22aa25d5b43e4c8bb4867c436e683bb48"
+      "hash": "0441585e927d100365c41c68c2a2c1361b4cfbdc"
     },
     "com.gamecore.security": {
       "version": "https://github.com/O-S-K/GameCoreSecurity.git",
