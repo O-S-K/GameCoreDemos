@@ -5,6 +5,8 @@
     "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask",
     "com.gamecore.debug": "https://github.com/O-S-K/GameCoreDebug.git",
     "com.gamecore.framework": "https://github.com/O-S-K/GameCoreFramework.git",
+    "com.gamecore.input": "https://github.com/O-S-K/GameCoreInput.git",
+    "com.gamecore.platform": "https://github.com/O-S-K/GameCorePlatform.git",
     "com.gamecore.security": "https://github.com/O-S-K/GameCoreSecurity.git",
     "com.gamecore.uianimation": "https://github.com/O-S-K/GameCoreUIAnimation.git",
     "com.gamecore.uiparticle": "https://github.com/O-S-K/GameCoreUIParticle.git",
@@ -62,6 +64,8 @@
   "testables": [
     "com.gamecore.debug",
     "com.gamecore.framework",
+    "com.gamecore.input",
+    "com.gamecore.platform",
     "com.gamecore.security",
     "com.gamecore.services",
     "com.gamecore.tutorial",

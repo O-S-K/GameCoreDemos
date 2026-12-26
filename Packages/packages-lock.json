@@ -50,6 +50,26 @@
       },
       "hash": "762f58573895e97cce760a55059facfe86ce9122"
     },
+    "com.gamecore.input": {
+      "version": "https://github.com/O-S-K/GameCoreInput.git",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.gamecore.framework": "0.9.0",
+        "com.unity.inputsystem": "1.14.0",
+        "com.unity.ugui": "1.0.0"
+      },
+      "hash": "ec3e7f570b03a5b0f4415ed6e4cb54eba007098d"
+    },
+    "com.gamecore.platform": {
+      "version": "https://github.com/O-S-K/GameCorePlatform.git",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.gamecore.framework": "0.9.0"
+      },
+      "hash": "8a5fa1aa9b5511e13950846db612421041e59e25"
+    },
     "com.gamecore.security": {
       "version": "https://github.com/O-S-K/GameCoreSecurity.git",
       "depth": 0,
@@ -76,7 +96,7 @@
       "dependencies": {
         "com.unity.ugui": "1.0.0"
       },
-      "hash": "363a743f4afb40939aeb37920dcbe4e9329fcec4"
+      "hash": "9b9f71fe7af6136252f8e01bff8f4d34b1c0f425"
     },
     "com.gamecore.uianimation": {
       "version": "https://github.com/O-S-K/GameCoreUIAnimation.git",
@@ -174,6 +194,15 @@
       "source": "registry",
       "dependencies": {
         "com.unity.test-framework": "1.1.33"
+      },
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.inputsystem": {
+      "version": "1.20.0",
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.modules.uielements": "1.0.0"
       },
       "url": "https://packages.unity.com"
     },
