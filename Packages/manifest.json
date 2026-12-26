@@ -8,6 +8,7 @@
     "com.gamecore.security": "https://github.com/O-S-K/GameCoreSecurity.git",
     "com.gamecore.uianimation": "https://github.com/O-S-K/GameCoreUIAnimation.git",
     "com.gamecore.uiparticle": "https://github.com/O-S-K/GameCoreUIParticle.git",
+    "com.gamecore.services": "https://github.com/O-S-K/GameCoreServices.git",
     "com.gamecore.tutorial": "https://github.com/O-S-K/GameCoreTutorial.git",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.2d.tilemap": "1.0.0",
@@ -62,6 +63,9 @@
     "com.gamecore.debug",
     "com.gamecore.framework",
     "com.gamecore.security",
-    "com.gamecore.uianimation"
+    "com.gamecore.services",
+    "com.gamecore.tutorial",
+    "com.gamecore.uianimation",
+    "com.gamecore.uiparticle"
   ]
 }

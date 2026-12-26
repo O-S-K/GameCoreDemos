@@ -39,7 +39,7 @@
         "com.gamecore.framework": "0.9.0",
         "com.unity.modules.screencapture": "1.0.0"
       },
-      "hash": "03e13b7dbf89fcf3c4070b6060cff3ff1066ef5a"
+      "hash": "2ce79e34abfcd59e1c478daf18833da5c0e90167"
     },
     "com.gamecore.framework": {
       "version": "https://github.com/O-S-K/GameCoreFramework.git",
@@ -48,7 +48,7 @@
       "dependencies": {
         "com.unity.nuget.newtonsoft-json": "3.2.1"
       },
-      "hash": "71d5d20845fec69af40ced8d7406362bcdc1b6eb"
+      "hash": "762f58573895e97cce760a55059facfe86ce9122"
     },
     "com.gamecore.security": {
       "version": "https://github.com/O-S-K/GameCoreSecurity.git",
@@ -58,7 +58,16 @@
         "com.gamecore.framework": "0.9.0",
         "com.unity.addressables": "2.0.0"
       },
-      "hash": "46572b94ee4a62c03fba23f71581eda09d9a486c"
+      "hash": "4af894bebd4169e6cbe561c0b02d4d1b13da61f8"
+    },
+    "com.gamecore.services": {
+      "version": "https://github.com/O-S-K/GameCoreServices.git",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.gamecore.framework": "0.9.0"
+      },
+      "hash": "ebb2511a4affb8b069c4826433562db386ebb6e8"
     },
     "com.gamecore.tutorial": {
       "version": "https://github.com/O-S-K/GameCoreTutorial.git",
@@ -76,7 +85,7 @@
       "dependencies": {
         "com.gamecore.framework": "0.9.0"
       },
-      "hash": "4b1a6b1f23039c1089a8e031d7820e536affff5d"
+      "hash": "a4b33edd6cca0ef457d8a868cddc7c93c1eb88c4"
     },
     "com.gamecore.uiparticle": {
       "version": "https://github.com/O-S-K/GameCoreUIParticle.git",
